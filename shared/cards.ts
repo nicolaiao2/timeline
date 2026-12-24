@@ -5,7 +5,7 @@ export interface Card { title: string; year: number; category: Category; link?: 
 export interface CardError { line: number; message: string }
 
 export const GROUPS: Record<string, Category> = { hendelser: 'hendelse', musikk: 'musikk', annet: 'annet' };
-export const FIRST_YEAR = 1950;
+export const FIRST_YEAR = 1900;
 export const MAX_EXTRA = 200;
 
 function toYear(value: unknown): number | null {

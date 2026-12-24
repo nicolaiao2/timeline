@@ -6,8 +6,26 @@
 # Kjør "npm test" for å sjekke filen.
 
 hendelser:
+  - 1905: Unionen mellom Norge og Sverige oppløses
+  - 1906: Henrik Ibsen dør
+  - 1909: Kong Haakon 7. åpner Bergensbanen
+  - 1911: Roald Amundsen når Sørpolen som førstemann
+  - 1912: Titanic synker
+  - 1913: Norske kvinner får allmenn stemmerett
+  - 1914: Skuddene i Sarajevo
+  - 1917: Den siste russiske tsaren går av
+  - 1922: Tutankhamons grav blir funnet i Egypt
+  - 1925: Kristiania skifter navn til Oslo
+  - 1929: Børskrakket på Wall Street
+  - 1930: Uruguay arrangerer det første fotball-VM for menn
+  - 1933: NRK blir opprettet
+  - 1936: Norge tar OL-bronse i fotball for menn i Berlin
+  - 1940: Tyskland angriper Norge
+  - 1945: Norge blir fritt etter andre verdenskrig
+  - 1947: Thor Heyerdahl krysser Stillehavet på Kon-Tiki
+  - 1949: Norge blir med i NATO
   - 1952: Vinter-OL i Oslo
-  - 1953: Edmund Hillary og Tenzing Norgay når toppen av Mount Everest
+  - 1997: Første Ski VM i Trondheim
   - 1957: Sovjetunionen skyter opp satellitten Sputnik 1
   - 1960: NRK åpner fjernsynet offisielt
   - 1961: Jurij Gagarin blir det første mennesket i rommet
@@ -35,33 +53,43 @@ hendelser:
 
 musikk:
   - 1956: Hound Dog – Elvis Presley
-  - 1963: She Loves You – The Beatles
-  - 1965: (I Can't Get No) Satisfaction – The Rolling Stones
+    lenke: https://open.spotify.com/track/64Ny7djQ6rNJspquof2KoX?si=3ed6729a740a407f
+  - 1976: Sonjas Sang Til Julestjernen - Hanne Krogh
+    lenke: https://open.spotify.com/track/3mUzVkGGuyUpk1mEuacNdC?si=346a5ce95b404a35
+  - 2004: Svingensongen - Odd Nordstoga
+    lenke: https://open.spotify.com/track/4SxcFcdTrSpYPvANjtdlWY?si=f1546611d21e4dc2
   - 1971: Imagine – John Lennon
-  - 1974: Waterloo – ABBA
+    lenke: https://open.spotify.com/track/7pKfPomDEeI4TPT6EOYjn9?si=06a1d9200d324967
+  - 1985: Nordnorsk Julesalme - Trygve Hoff
+    lenke: https://open.spotify.com/track/1R6ciDOMAAAkXURIHGuB3B?si=9046108be72d4c4e
   - 1975: Bohemian Rhapsody – Queen
-  - 1976: Dancing Queen – ABBA
-  - 1978: Mil etter mil – Jahn Teigen
-  - 1982: Albumet Thriller – Michael Jackson
-  - 1984: Last Christmas – Wham!
-  - 1985: La det swinge – Bobbysocks
-  - 1987: Never Gonna Give You Up – Rick Astley
-  - 1991: Smells Like Teen Spirit – Nirvana
-  - 1994: All I Want for Christmas Is You – Mariah Carey
-  - 1995: Nocturne – Secret Garden
-  - 1996: Wannabe – Spice Girls
-  - 1997: Barbie Girl – Aqua
-  - 1998: ...Baby One More Time – Britney Spears
-  - 2003: Crazy in Love – Beyoncé
-  - 2009: Fairytale – Alexander Rybak
-  - 2010: Rolling in the Deep – Adele
-  - 2012: Gangnam Style – Psy
-  - 2013: The Fox (What Does the Fox Say?) – Ylvis
-  - 2014: Shake It Off – Taylor Swift
-  - 2017: Despacito – Luis Fonsi og Daddy Yankee
-  - 2023: Flowers – Miley Cyrus
+    lenke: https://open.spotify.com/album/69RZR37WFgxDDdfxAPz9pk?si=9ce3edd5af524275
+  - 1951: Julekveldsvise – Alf Prøysen
+    lenke: https://open.spotify.com/track/6ABAxDuJ7pbx9sQPLwjpsx?si=6f9f8c17c0e045d6
+  - 1992: En stjerne skinner i natt – Oslo Gospel Choir
+    lenke: https://open.spotify.com/track/7KT0MWuO7tQAdhqDXVjaHG?si=dba68ea8ae0a4465
+  - 1994: The Støvel Dance (norsk) – Travellin' Strawberries
+    lenke: https://open.spotify.com/track/5SayaGvDWXOnFjPKWml9P9?si=e9e1fe2297f64dd1
+  - 1999: Mamsen og Lillegutt – fra Jul i Blåfjell
+    lenke: https://open.spotify.com/track/5N36BqaxBFiCWaAnhkyS6R?si=15807e7f7ec84299
+  - 2002: Desembersang - fra Jul på Månetoppen
+    lenke: https://open.spotify.com/track/16UZEYxHr3k0aowVmJlFyl?si=93b040952d764b42
+  - 2006: Tittelsangen fra Jul i Svingen
+    lenke: https://open.spotify.com/track/0FZHpDOVQ8N1HJLahZsTT1?si=e27160a4adcd4157
+  - 2010: Home for Christmas – Maria Mena
+    lenke: https://open.spotify.com/track/3E0fq2gqsNbQo5paAuEcmc?si=df62e95b734d4c56
+  - 2016: Mot Lys (fra Snøfall) - Inge Bremnes
+    lenke: https://open.spotify.com/track/2UWCCJ47QZvrK5dPjJg6d3?si=b0cdd38fd9e0470f
 
 annet:
+  - 1903: Brødrene Wright flyr med motorfly for første gang
+  - 1908: Ford lanserer bilen T-Ford i USA
+  - 1926: Den første boken om Ole Brumm utgis i Storbritannia
+  - 1928: Mikke Mus-filmen Steamboat Willie har kinopremiere i USA
+  - 1937: Freia lanserer Kvikk Lunsj
+  - 1945: Den første boken om Pippi Langstrømpe utgis i Sverige
+  - 1948: Bladet Donald Duck & Co utgis for første gang i Norge
+  - 1950: Tegneserien Knøttene trykkes for første gang i USA
   - 1955: Disneyland åpner i California
   - 1958: LEGO-klossen slik vi kjenner den, blir patentert
   - 1959: Barbie-dukken lanseres

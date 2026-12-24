@@ -9,7 +9,7 @@ En nettside for en familielek der alle samtidig plasserer hendelser, musikk og a
 ## Mål
 
 - Ryddig og rask innlegging av kort.
-- Tidsperiode som kan endres. Standard er 1950 til inneværende år.
+- Tidsperiode som kan endres. Standard er 1900 til inneværende år.
 - Bli med ved å skrive kode og navn, uten konto eller installasjon.
 - Kjapt og intuitivt å plassere et kort med én tommel.
 - Så lite som mulig å gjøre for spillederen: ett trykk per runde.
