@@ -24,15 +24,17 @@ export class Room extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.game = ctx.storage.kv.get<game.Game>('game');
+    const stored = ctx.storage.kv.get<game.Game>('game');
+    // Sessions from before the shared timeline have no rounds and cannot be continued.
+    if (stored?.rounds) this.game = stored;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
   /** Returns the host key, or null when the code is taken. */
-  async create(code: string, goal: number, cards: Card[], from: number, to: number): Promise<string | null> {
+  async create(code: string, rounds: number, cards: Card[], from: number, to: number): Promise<string | null> {
     if (this.game) return null;
     const key = secret();
-    this.game = game.newGame(code, key, goal, cards, from, to);
+    this.game = game.newGame(code, key, rounds, cards, from, to);
     await this.changed();
     return key;
   }
@@ -96,10 +98,10 @@ export class Room extends DurableObject<Env> {
 
   /** Returns false for messages that arrive too late to matter, such as the second half of a double tap. */
   private apply(g: game.Game, viewer: string, message: ClientMessage): boolean {
-    if ('turn' in message && message.turn !== g.turn) return false;
+    if ('round' in message && message.round !== g.round) return false;
     if (message.type === 'lock') {
-      if (game.currentId(g) === viewer && g.step !== 'placing') return false;
-      game.lock(g, viewer, message.slot);
+      if (g.step !== 'placing' || g.players.find((p) => p.id === viewer)?.answer) return false;
+      game.lock(g, viewer, message.slot, Date.now());
       return true;
     }
     if (viewer !== 'host') return false;
@@ -108,12 +110,13 @@ export class Room extends DurableObject<Env> {
         if (g.phase !== 'lobby') return false;
         game.start(g);
         return true;
+      case 'show':
+        game.show(g, Date.now());
+        return true;
       case 'reveal':
-        if (g.step === 'revealed') return false;
+        if (g.step !== 'placing') return false;
         game.reveal(g);
         return true;
-      case 'next': game.next(g); return true;
-      case 'skip': game.skip(g); return true;
       case 'remove':
         game.remove(g, message.id);
         for (const ws of this.ctx.getWebSockets()) if (ws.deserializeAttachment() === message.id) this.dismiss(ws);
@@ -133,7 +136,7 @@ export class Room extends DurableObject<Env> {
     const sockets = this.ctx.getWebSockets().filter((ws) => ws !== closing && ws.deserializeAttachment());
     const connected = new Set(sockets.map((ws) => ws.deserializeAttachment() as string));
     for (const ws of sockets) {
-      this.send(ws, { type: 'state', view: game.viewFor(this.game, ws.deserializeAttachment() as string, connected) });
+      this.send(ws, { type: 'state', view: game.viewFor(this.game, ws.deserializeAttachment() as string, connected, Date.now()) });
     }
   }
 
@@ -161,19 +164,19 @@ async function handle(request: Request, env: Env): Promise<Response> {
     case 'GET years':
       return json(CARDS.map((c) => c.year));
     case 'POST room': {
-      const { from, to, goal, extra } = body;
+      const { from, to, rounds, extra } = body;
       const whole = (n: unknown, min: number, max: number): n is number => Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
       if (!whole(from, 1, 9999) || !whole(to, 1, 9999) || from > to) return fail('Fra-året kan ikke være senere enn til-året.', 400);
-      if (!whole(goal, 2, 100)) return fail('Antall kort for å vinne må være mellom 2 og 100.', 400);
+      if (!whole(rounds, 1, 100)) return fail('Antall runder må være mellom 1 og 100.', 400);
       if (!Array.isArray(extra) || extra.length > MAX_EXTRA) return fail(`Du kan legge til høyst ${MAX_EXTRA} egne kort.`, 400);
       const own = extra.map(checkCard);
       const problem = own.find((c) => typeof c === 'string');
       if (problem) return fail(problem, 400);
       const cards = [...CARDS, ...(own as Card[])].filter((c) => c.year >= from && c.year <= to);
-      if (cards.length < 2) return fail('Perioden må ha minst to kort.', 400);
+      if (cards.length <= rounds) return fail(`${rounds} runder krever minst ${rounds + 1} kort, men perioden har ${cards.length}.`, 400);
       for (let attempt = 0; attempt < 10; attempt++) {
         const code = newCode();
-        const key = await room(code).create(code, goal, cards, from, to);
+        const key = await room(code).create(code, rounds, cards, from, to);
         if (key) return json({ code, key });
       }
       return fail('Fant ingen ledig kode. Prøv igjen.', 503);

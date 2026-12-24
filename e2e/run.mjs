@@ -27,16 +27,17 @@ const OWN = { 'Mormor og morfar gifter seg': 1964, 'Hytta blir ferdig': 1988 };
 const YEARS = { ...Object.fromEntries(parsed.map((c) => [c.title, c.year])), ...OWN };
 const FROM = 1960;
 const TO = 2000;
+const ROUNDS = 3;
 const expected = Object.values(YEARS).filter((y) => y >= FROM && y <= TO).length;
 
 let browser;
+const pages = [];
 try {
   for (let i = 0; !(await fetch(url).then((r) => r.ok, () => false)); i++) {
     assert(i < 150 && server.exitCode === null, `Worker did not start:\n${log}`);
     await new Promise((r) => setTimeout(r, 200));
   }
   browser = await chromium.launch({ channel: 'chrome' });
-  const pages = [];
   async function phone(size = [390, 844]) {
     const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
@@ -84,13 +85,13 @@ try {
   await host.getByText(`${expected} kort`).waitFor();
   await host.screenshot({ path: `${OUT}new-own-cards.png`, fullPage: true });
 
-  await host.getByLabel('Kort for å vinne').fill('3');
+  await host.getByLabel('Antall runder').fill(String(ROUNDS));
   await button(host, 'Start økt').click();
   const code = (await host.locator('.bigcode').textContent()).trim();
   assert.match(code, /^[A-Z]{4}$/);
 
   const players = {};
-  for (const [name, size] of [['Mormor', [390, 844]], ['Lag Kjellerstua', [360, 640]]]) {
+  for (const [name, size] of [['Mormor', [390, 844]], ['Lag Kjellerstua', [360, 640]], ['Onkel', [1200, 900]]]) {
     const page = await phone(size);
     await page.goto(`${url}#/spill`);
     await page.getByLabel('Kode').fill(code.toLowerCase());
@@ -104,95 +105,143 @@ try {
   await late.getByLabel('Navn').fill('mormor');
   await button(late, 'Bli med').click();
   await late.getByText('Navnet er tatt').waitFor();
-  await host.getByText('2 har blitt med').waitFor();
+  await host.getByText('3 har blitt med').waitFor();
   await shot(host, 'lobby');
   await button(host, 'Start spillet').click();
 
-  let turns = 0;
-  while (true) {
-    await host.locator('.now, header.paper').first().waitFor();
-    if (await host.getByText('Spillet er slutt').isVisible()) break;
-    const line = await host.locator('.now p').first().textContent();
-    const [name] = Object.keys(players).filter((n) => line.startsWith(n));
-    const me = players[name];
-    const other = Object.values(players).find((p) => p !== me);
-    await me.getByText('Din tur').waitFor();
-    const title = await me.locator('.now h1').textContent();
+  const { Mormor: mormor, 'Lag Kjellerstua': lag, Onkel: onkel } = players;
+  await mormor.getByText('Gjør deg klar!').waitFor();
+  await shot(host, 'host-first');
+  const slotFor = async (page, title, right) => {
+    const years = (await page.locator('li .year').allTextContents()).map(Number).filter(Boolean);
+    const slot = years.filter((y) => y < YEARS[title]).length;
+    return right ? slot : slot === 0 ? years.length : 0;
+  };
+  const points = async (page) => Number((await page.locator('.verdict').textContent()).match(/\+(\d+)/)?.[1] ?? 0);
+  const total = { mormor: 0, lag: 0, onkel: 0 };
+
+  for (let round = 1; round <= ROUNDS; round++) {
+    // Both taps carry the same round, so only one may count.
+    await host.locator('.bar .btn:enabled', { hasText: 'Vis kortet' }).waitFor({ timeout: 15_000 });
+    await button(host, 'Vis kortet').evaluate((b) => { b.click(); b.click(); });
+    await mormor.getByText(`Runde ${round} av ${ROUNDS}`).waitFor();
+    const title = await mormor.locator('.now h1').textContent();
     assert(YEARS[title] >= FROM && YEARS[title] <= TO, `${title} is outside the period`);
-    const placed = (await me.locator('li .year').allTextContents()).filter(Boolean).map(Number);
-    let slot = placed.filter((y) => y < YEARS[title]).length;
-    const miss = turns === 1 && placed.some((y) => y !== YEARS[title]);
-    if (miss) slot = slot === 0 ? placed.length : 0;
-    assert.equal(await other.getByRole('button', { name: /^Legg / }).count(), 0);
-    if (turns === 0) {
-      await shot(me, 'turn');
-      // The phone loses the network and reloads in the middle of the turn.
-      await me.context().setOffline(true);
-      await me.reload().catch(() => {});
-      await me.context().setOffline(false);
-      await me.goto(`${url}#/spill`);
-      await me.reload();
-      await me.getByText('Din tur').waitFor();
+    assert.deepEqual(await mormor.locator('.span b').allTextContents(), [String(FROM), String(TO)]);
+    assert.equal(await host.getByRole('button', { name: /^Legg / }).count(), 0);
+
+    if (round === 1) {
+      await shot(mormor, 'round');
+      // The phone loses the network and reloads in the middle of the round.
+      await mormor.context().setOffline(true);
+      await mormor.reload().catch(() => {});
+      await mormor.context().setOffline(false);
+      await mormor.goto(`${url}#/spill`);
+      await mormor.reload();
+      await mormor.getByText(`Runde ${round} av ${ROUNDS}`).waitFor();
     }
-    assert.deepEqual(await me.locator('.span b').allTextContents(), [String(FROM), String(TO)]);
-    const gap = me.getByRole('button', { name: /^Legg / }).nth(slot);
+
+    // Mormor taps a plus and tries the arrow keys. She is right in the first round only.
+    const gap = mormor.getByRole('button', { name: /^Legg / }).nth(await slotFor(mormor, title, round === 1));
     const goal = (await gap.getAttribute('aria-label')).replace('Legg ', '');
-    const where = me.locator('.where', { hasText: new RegExp(`^\\s*${goal}\\s*$`, 'i') });
-    if (turns === 0) {
-      await gap.click();
-      await where.waitFor();
-      await shot(me, 'picked');
-      // The arrow keys move the card away and back.
-      const [there, back] = slot === 0 ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
-      await me.keyboard.press(there);
-      await where.waitFor({ state: 'hidden' });
-      await me.keyboard.press(back);
-    } else {
-      const held = me.locator('.held button');
-      await held.click({ trial: true });
-      const [x, y] = await middle(held);
-      const [goalX, goalY] = await middle(gap);
-      await me.mouse.move(x, y);
-      await me.mouse.down();
-      await me.mouse.move(goalX, y + 20, { steps: 12 });
-      await me.locator('.ghost').waitFor();
-      await where.waitFor();
-      if (turns === 1) await shot(me, 'dragging');
-      await me.mouse.move(goalX, goalY, { steps: 6 });
-      await me.mouse.up();
-      await me.locator('.ghost').waitFor({ state: 'detached' });
-    }
+    const where = mormor.locator('.where', { hasText: new RegExp(`^\\s*${goal}\\s*$`, 'i') });
+    await gap.click();
     await where.waitFor();
-    await button(me, 'Lås svar').click();
-    await button(host, 'Avslør').waitFor();
-    if (turns === 0) await shot(host, 'host-locked');
-    await button(host, 'Avslør').dblclick();
-    await other.getByText(miss ? `${YEARS[title]} – feil plass` : `${YEARS[title]} – riktig!`).waitFor();
-    if (turns < 2) await shot(other, miss ? 'wrong' : 'right');
-    // Both taps carry the same turn, so only one may count.
-    await host.locator('.bar .btn:enabled', { hasText: 'Neste' }).waitFor();
-    await button(host, 'Neste').evaluate((b) => { b.click(); b.click(); });
-    turns++;
-    await host.waitForFunction((old) => document.querySelector('.now h1')?.textContent !== old, title);
-    assert(turns < 10);
+    if (round === 1) {
+      const [there, back] = goal.startsWith('før') ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
+      await mormor.keyboard.press(there);
+      await where.waitFor({ state: 'hidden' });
+      await mormor.keyboard.press(back);
+      await where.waitFor();
+    }
+    await button(mormor, 'Lås svar').click();
+    await mormor.getByText('Svaret er låst').waitFor();
+    await lag.locator('.players li', { hasText: 'Mormor' }).getByText('låst').waitFor();
+    if (round === 1) await shot(mormor, 'locked');
+
+    // Lag Kjellerstua drags the card, and is always right.
+    const lagGap = lag.getByRole('button', { name: /^Legg / }).nth(await slotFor(lag, title, true));
+    const lagGoal = (await lagGap.getAttribute('aria-label')).replace('Legg ', '');
+    const lagWhere = lag.locator('.where', { hasText: new RegExp(`^\\s*${lagGoal}\\s*$`, 'i') });
+    // Away from the edges, where dragging scrolls the line.
+    await lagGap.evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'nearest' }));
+    const held = lag.locator('.held button');
+    await held.click({ trial: true });
+    const [x, y] = await middle(held);
+    const [goalX, goalY] = await middle(lagGap);
+    await lag.mouse.move(x, y);
+    await lag.mouse.down();
+    await lag.mouse.move(goalX, y + 20, { steps: 12 });
+    await lag.locator('.ghost').waitFor();
+    if (round === 2) await shot(lag, 'dragging');
+    await lag.mouse.move(goalX, goalY, { steps: 6 });
+    await lagWhere.waitFor();
+    await lag.mouse.up();
+    await lag.locator('.ghost').waitFor({ state: 'detached' });
+    await lagWhere.waitFor();
+    await button(lag, 'Lås svar').click();
+    await host.getByText('2 av 3 har låst').waitFor();
+    if (round === 2) await shot(host, 'host-round');
+
+    // Onkel taps next to a card, then on the ruler. In the last round the host stops waiting for him.
+    if (round < ROUNDS) {
+      const first = onkel.locator('li:not(.held, .gap) .card').first();
+      const box = await first.boundingBox();
+      await onkel.mouse.click(box.x + box.width * 0.2, box.y + 30);
+      const firstYear = (await onkel.locator('li:not(.held, .gap) .year').first().textContent()).trim();
+      await onkel.locator('.where', { hasText: `Før ${firstYear}` }).waitFor();
+      const ruler = await onkel.locator('.ruler').boundingBox();
+      await onkel.mouse.click(ruler.x + ruler.width - 2, ruler.y + ruler.height / 2);
+      await onkel.locator('.where', { hasText: /Etter/ }).waitFor();
+      await button(onkel, 'Lås svar').click();
+    } else {
+      await button(host, 'Avslutt runden').click();
+      await onkel.getByText('du rakk ikke å svare').waitFor();
+    }
+
+    // Nobody has pressed anything to reveal the answer.
+    await lag.getByText(`${YEARS[title]} – riktig!`).waitFor();
+    for (const [name, page] of Object.entries({ mormor, lag, onkel })) total[name] += await points(page);
+    if (round === 1) assert(total.mormor > total.lag, 'the faster answer gives more points');
+    if (round <= 2) { await mormor.waitForTimeout(900); await shot(mormor, round === 1 ? 'right' : 'wrong'); await shot(onkel, `answer-wide-${round}`); }
+    for (const page of [host, mormor, lag, onkel]) await page.locator('.board').waitFor({ timeout: 10_000 });
+    if (round === 2) {
+      const order = () => host.locator('.board .name').allTextContents();
+      assert.match((await order())[0], /Mormor/);
+      await shot(host, 'board-before');
+      await host.getByText(/Lag Kjellerstua klatrer forbi Mormor/).waitFor();
+      await host.waitForTimeout(350);
+      await host.screenshot({ path: `${OUT}board-moving.png` });
+      assert.match((await order())[0], /Lag Kjellerstua/);
+      await host.waitForTimeout(900);
+      await shot(host, 'board-after');
+      await shot(mormor, 'board-player');
+      await shot(onkel, 'board-wide');
+    }
   }
-  assert.equal(turns, 4, 'both players get equally many turns');
-  await host.getByText('vant!').waitFor();
+  await host.getByText('Lag Kjellerstua vant!').waitFor();
+  await host.waitForTimeout(3500);
+  const scores = await host.locator('.board .score').allTextContents();
+  assert.deepEqual(scores.map(Number), Object.values(total).sort((a, b) => b - a));
   assert.equal(await host.locator('.error').count(), 0);
   await host.screenshot({ path: `${OUT}result.png`, fullPage: true });
 
   for (const page of Object.values(players)) {
     const views = page.frames_.filter((f) => f.startsWith('{')).map((f) => JSON.parse(f).view).filter(Boolean);
     assert(views.some((v) => v.card));
-    for (const v of views) if (v.card && v.step !== 'revealed') assert.equal(v.card.year, undefined);
+    for (const v of views) {
+      if (v.card && v.step !== 'revealed') assert.equal(v.card.year, undefined);
+      assert.equal(v.next, null, 'the next card reached a player');
+    }
     assert(!page.frames_.some((f) => f.includes('hemmelig')), 'the link reached a player');
   }
   const served = await Promise.all((await host.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name)))
     .filter((name) => name.endsWith('.js')).map((name) => fetch(name).then((r) => r.text())));
   assert(served.length && !served.some((js) => js.includes('Bohemian Rhapsody')), 'the answers are in the public files');
   for (const page of pages) assert.deepEqual(page.errors, []);
-  console.log(`OK: ${turns} turns played`);
+  console.log(`OK: ${ROUNDS} rounds played`);
 } catch (e) {
+  for (const [i, page] of pages.entries()) await page.screenshot({ path: `${OUT}failed-${i}.png` }).catch(() => {});
   console.error(log.slice(-3000));
   throw e;
 } finally {

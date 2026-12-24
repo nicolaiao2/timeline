@@ -4,20 +4,22 @@ Dato: 24. desember 2026. Status: godkjent.
 
 ## Hensikt
 
-En nettside for en familielek der spillerne plasserer hendelser, musikk og annet på en tidslinje. Spillederen lager innholdet selv, starter en økt og deler en kode. De andre blir med fra sin egen mobil.
+En nettside for en familielek der alle samtidig plasserer hendelser, musikk og annet på én felles tidslinje. Den som svarer riktig og raskt, får flest poeng. Spillederen spiller ikke selv, men starter økten, deler koden og spiller av musikk. De andre blir med fra sin egen mobil.
 
 ## Mål
 
 - Ryddig og rask innlegging av kort.
 - Tidsperiode som kan endres. Standard er 1950 til inneværende år.
 - Bli med ved å skrive kode og navn, uten konto eller installasjon.
-- Alle skjermer viser det samme til enhver tid.
+- Kjapt og intuitivt å plassere et kort med én tommel.
+- Så lite som mulig å gjøre for spillederen: ett trykk per runde.
+- Spenning mellom rundene, med et scoreboard der folk synlig går forbi hverandre.
 
 ## Utenfor denne versjonen
 
 - Ferdig innhold, automatisk henting av årstall og innebygd musikkavspilling.
-- Å utfordre andres plassering eller stjele kort.
-- Storskjermvisning og innlogging.
+- Egen storskjermvisning og innlogging.
+- Tidsfrist. Runden venter på sistemann.
 
 Det skal ikke være mulig å finne årstallet i nettleseren før det er avslørt.
 
@@ -44,41 +46,48 @@ musikk:
 
 ## Spillets gang
 
-1. Spillederen velger periode og antall kort for seier (standard 10) og starter en økt. Skjermen viser en kode på fire bokstaver.
-2. Spillere eller lag blir med med kode og navn. Navn må være unike i økten. Et lag deler én mobil. Det er plass til 20 spillere eller lag.
-3. Spillederen starter spillet. Ingen nye kan bli med etter det. Kortene stokkes, og alle får ett startkort med synlig årstall.
-4. Den som har tur, får et kort uten årstall, velger plass i sin egen tidslinje og låser svaret. Alle ser kortet, tidslinjen og den låste plasseringen.
-5. Spillederen trykker **Avslør**. Riktig kort blir stående, feil kort går ut av spillet. Kort fra samme år er riktige på begge sider av hverandre.
-6. Spillederen trykker **Neste**, og turen går videre.
+1. Spillederen velger periode og antall runder (standard 10) og starter en økt. Perioden må ha minst ett kort mer enn antall runder.
+2. Spillere eller lag blir med med kode og unikt navn. Det er plass til 20. Ingen nye kan bli med etter start.
+3. Spillet starter med ett åpent kort på den felles tidslinjen.
+4. Spillederen ser neste kort og lenken før de andre, gjør klar musikken og trykker **Vis kortet**. Da starter klokken.
+5. Alle får det samme kortet samtidig, velger plass og låser svaret. De andre ser hvem som har låst, men aldri hvor.
+6. Når sistemann har låst, rettes runden automatisk. Kortet legges alltid på rett plass, så tidslinjen vokser hver runde. Kort fra samme år er riktige på begge sider av hverandre.
+7. Fasiten vises i seks sekunder. Deretter kommer scoreboardet på alle skjermer, også spillederens.
+8. Etter siste runde vises vinneren. Lik poengsum gir delt seier.
 
-Når noen når målet, spilles runden ferdig slik at alle får like mange turer. Alle som har nådd målet da, vinner sammen.
+Riktig svar gir 1000 poeng, som synker jevnt til 500 over 30 sekunder. Deretter gir det 500. Feil eller manglende svar gir 0. Serveren måler tiden.
 
-En ny runde starter bare hvis det er nok kort til alle. Ellers slutter spillet, og flest kort vinner. Likt antall gir delt seier. Spillet kan ikke starte uten minst ett startkort og ett spillkort per spiller.
-
-Spillederen spiller ikke selv, men kan hoppe over en tur eller fjerne en spiller som har gått.
+Spillederen kan avslutte en runde uten dem som mangler, eller fjerne en spiller. Uten det ville en død mobil stoppet spillet.
 
 ## Skjermer
 
 Alt utformes for mobil i stående format, med store trykkflater og norsk tekst. Oppsettet skal også fungere på PC.
 
 - **Forside:** bli med med kode, eller start en ny økt.
-- **Ny økt:** periode, antall kort for seier, antall kort i perioden og egne kort.
+- **Ny økt:** periode, antall runder, antall kort i perioden og egne kort.
 - **Venterom:** kode og deltakere.
-- **Spill:** kortet øverst, tidslinjen sidelengs under. Den som har tur, drar kortet dit det passer, eller trykker på et pluss, og så **Lås svar**. En indikator viser alltid start- og sluttåret for økten. Andre ser det samme uten knapper. Spillederen ser i tillegg lenken og sine egne knapper.
-- **Resultat:** vinner og alle tidslinjene.
+- **Runde:** kortet øverst, den felles tidslinjen sidelengs under. Spilleren trykker på tidslinjen eller årsskalaen, eller drar kortet, og så **Lås svar**. Et stearinlys som brenner ned, viser poengene som er igjen.
+- **Fasit:** årstallet, kortet på rett plass og hva hver spiller fikk.
+- **Scoreboard:** starter i forrige rekkefølge, teller opp poengene og lar radene bytte plass. Teksten sier hvem som gikk forbi hvem.
+- **Resultat:** vinner, scoreboard og tidslinjen.
+
+Julepynten tegnes med samme blyantstrek: lyslenke, gran, julekuler og snø, med rødt, grønt og gull i tillegg til dagens farger. Den skal aldri ligge i veien for trykk eller lesing, og bevegelse slås av for dem som har bedt om det.
 
 ## Teknisk
 
 Svelte, Vite og TypeScript på Cloudflare Workers, som i `stfu`. Worker-en heter `tidslinje`.
 
 - Én Durable Object per økt eier tilstanden og reglene. Klientene kobler til med WebSocket, sender handlinger og får tilbake tilstanden tilpasset sin rolle.
-- Serveren kontrollerer rolle, tur og alle inndata.
-- Året på et uavslørt kort sendes aldri til spillerne, og lenken sendes aldri til dem.
+- Serveren kontrollerer rolle, runde og alle inndata.
+- Året på et uavslørt kort sendes aldri til noen. Neste kort og lenker sendes bare til spillederen, og andres plassering sendes ikke.
 - Hver deltaker får en hemmelig nøkkel som lagres i nettleseren. Mobilen kobler seg til igjen med den etter skjermlås, omlasting eller nettbrudd.
 - Økten lagres underveis og slettes etter 24 timer uten aktivitet.
 
 ## Vurderte løsninger
 
+- **Bygge om reglene til felles runder (valgt):** én spillform, og serveren tar tiden og skjuler svarene.
+- **Ny modus ved siden av turspillet:** beholder det gamle, men gir to regelsett å vedlikeholde.
+- **Neste runde starter av seg selv:** ingen trykk, men klokken kan gå før musikken er klar.
 - **Durable Object per økt (valgt):** umiddelbar oppdatering, én autoritativ tilstand og enkel gjenoppkobling.
 - **Database med jevnlige spørringer:** enklere å forstå, men tregere og vanskeligere ved samtidige trykk.
 - **Direkte mellom mobilene:** lite server, men økten dør når spillederens skjerm lukkes.
@@ -86,6 +95,6 @@ Svelte, Vite og TypeScript på Cloudflare Workers, som i `stfu`. Worker-en heter
 ## Kontroll
 
 - Automatiske tester av YAML-lesingen: `kort.yaml` selv, manglende felt, ugyldig år, ukjent kategori og feil linje.
-- Automatiske tester av reglene: plassering, like år, siste runde, for få kort og fjernet spiller.
-- Test av at tilstanden til spillerne ikke inneholder uavslørte år eller lenker.
+- Automatiske tester av reglene: plassering, poeng, like år, automatisk retting, siste runde, for få kort og fjernet spiller.
+- Test av at tilstanden til spillerne ikke inneholder uavslørte år, neste kort, lenker eller andres svar.
 - Gjennomspilling i nettleser med én spilleder og to spillere i mobilstørrelse, inkludert gjenoppkobling.

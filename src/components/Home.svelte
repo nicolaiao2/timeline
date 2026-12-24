@@ -1,5 +1,6 @@
 <script lang="ts">
   import { joinRoom, message, seat } from '../lib/api';
+  import Trees from './Trees.svelte';
 
   let code = $state('');
   let name = $state('');
@@ -27,7 +28,7 @@
 <div class="stack">
   <header>
     <h1>Tidslinje</h1>
-    <p>Hva kom først? Plasser kortet riktig, og bygg den lengste tidslinjen.</p>
+    <p>Hva kom først? Plasser kortet riktig før de andre, og ta ledelsen.</p>
     <svg class="sketch" viewBox="0 0 360 118" aria-hidden="true">
       <path pathLength="1" d="M4 101c60-2 118 2 176 0s118-1 174-.5M345 94c4 2 7 4 10 6.500-3 2-6 4-9 7" />
       <path pathLength="1" d="M31 37c18-1 36 .5 55-.5M85 35c1 15-.5 30 .5 46M87 80c-19 1-37-.5-56 .5M32 82c-1-15 .5-31-.5-46M58 81c.500 8-.5 17 0 26" />
@@ -58,6 +59,7 @@
     <p>Velg periode, start økten og del koden med de andre.</p>
     <a class="btn plain" href="#/ny">Start en ny økt</a>
   </section>
+  <Trees />
 </div>
 
 <style>

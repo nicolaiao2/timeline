@@ -1,85 +1,114 @@
 import { beforeEach, expect, test } from 'vitest';
 import type { Card } from './cards';
-import { currentId, join, lock, newGame, next, remove, reveal, skip, start, viewFor, type Game } from './game';
+import { join, lock, newGame, pointsAfter, remove, reveal, show, start, viewFor, type Game } from './game';
 
 const card = (year: number, title = `K${year}`): Card => ({ title, year, category: 'musikk', link: `https://hemmelig.no/${year}` });
 const noShuffle = <T>(list: T[]) => list;
 
 let g: Game;
-/** Players a and b start with 1980 and 1990. The remaining cards are drawn in the given order. */
-function setup(years: number[], goal = 10) {
-  g = newGame('BCDF', 'host', goal, [1980, 1990, ...years].map((y) => card(y)));
+/** Anna and Bo share a line that starts with 1980. The remaining cards are shown in the given order, the first one at time 0. */
+function setup(years: number[], rounds = years.length) {
+  g = newGame('BCDF', 'host', rounds, [1980, ...years].map((y) => card(y)), 1950, 2020);
   join(g, 'a', 'key-a', 'Anna');
   join(g, 'b', 'key-b', 'Bo');
   start(g, noShuffle);
+  show(g, 0);
 }
-const play = (slot: number) => { lock(g, currentId(g)!, slot); reveal(g); };
-const years = (i: number) => g.players[i].timeline.map((c) => c.year);
+const line = () => g.timeline.map((c) => c.year);
+const scores = () => g.players.map((p) => p.score);
 
-beforeEach(() => setup([1985, 1970, 1980, 2000]));
+beforeEach(() => setup([1985, 1970, 2000]));
 
-test('deals one start card each and draws for the first player', () => {
-  expect([years(0), years(1)]).toEqual([[1980], [1990]]);
-  expect(currentId(g)).toBe('a');
-  expect(g.card?.year).toBe(1985);
+test('the clock does not run before the host shows the card', () => {
+  const fresh = newGame('BCDF', 'host', 1, [card(1980), card(1985)], 1950, 2020);
+  join(fresh, 'a', 'k', 'Anna');
+  start(fresh, noShuffle);
+  expect(fresh.step).toBe('waiting');
+  expect(() => lock(fresh, 'a', 0, 0)).toThrow();
+  show(fresh, 5000);
+  lock(fresh, 'a', 1, 5000);
+  expect(fresh.players[0].score).toBe(1000);
 });
 
-test('a correct card stays in place, a wrong one is discarded', () => {
-  play(1);
-  expect(g.correct).toBe(true);
-  expect(years(0)).toEqual([1980, 1985]);
-  next(g);
-  expect(currentId(g)).toBe('b');
-  play(1);
-  expect(g.correct).toBe(false);
-  expect(years(1)).toEqual([1990]);
+test('points fall from 1000 to 500 over 30 seconds and stay there', () => {
+  expect([-5, 0, 15_000, 30_000, 600_000].map(pointsAfter)).toEqual([1000, 1000, 750, 500, 500]);
 });
 
-test.each([0, 1])('equal years are correct in slot %i', (slot) => {
-  setup([1980, 1970]);
-  play(slot);
-  expect(g.correct).toBe(true);
+test('the last lock ends the round, and the faster player gets more', () => {
+  lock(g, 'b', 1, 3000);
+  expect(g.step).toBe('placing');
+  expect(scores()).toEqual([0, 0]);
+  lock(g, 'a', 1, 15_000);
+  expect(g.step).toBe('revealed');
+  expect(scores()).toEqual([750, 950]);
 });
 
-test('only the current player can lock, once, in a real slot', () => {
-  expect(() => lock(g, 'b', 0)).toThrow();
-  expect(() => lock(g, 'a', 2)).toThrow();
-  expect(() => lock(g, 'a', 0.5)).toThrow();
+test('the card lands in the right place even when everyone is wrong', () => {
+  lock(g, 'a', 0, 0);
+  lock(g, 'b', 0, 0);
+  expect(scores()).toEqual([0, 0]);
+  expect(line()).toEqual([1980, 1985]);
+  expect(g.placed).toBe(1);
+  show(g, 0);
+  expect(g.card?.year).toBe(1970);
+  expect(g.players.every((p) => p.answer === null)).toBe(true);
+});
+
+test('equal years are correct on both sides', () => {
+  setup([1980]);
+  lock(g, 'a', 0, 0);
+  lock(g, 'b', 1, 0);
+  expect(scores()).toEqual([1000, 1000]);
+});
+
+test('an answer is locked once, in a real slot, by a player', () => {
+  expect(() => lock(g, 'a', 2, 0)).toThrow();
+  expect(() => lock(g, 'a', 0.5, 0)).toThrow();
+  expect(() => lock(g, 'x', 0, 0)).toThrow();
+  lock(g, 'a', 1, 0);
+  expect(() => lock(g, 'a', 0, 0)).toThrow();
+  expect(() => show(g, 0)).toThrow();
+});
+
+test('the host can end a round without the missing players', () => {
+  lock(g, 'a', 1, 0);
+  reveal(g);
+  expect(scores()).toEqual([1000, 0]);
   expect(() => reveal(g)).toThrow();
-  lock(g, 'a', 1);
-  expect(() => lock(g, 'a', 0)).toThrow();
-  expect(() => next(g)).toThrow();
 });
 
-test('the round is finished before players share the win', () => {
-  setup([1985, 1995, 1970, 1970], 2);
-  play(1); next(g);
-  expect(g.phase).toBe('playing');
-  play(1); next(g);
+test('the game ends after the last round', () => {
+  setup([1985, 1990], 1);
+  lock(g, 'a', 0, 0);
+  lock(g, 'b', 1, 0);
   expect(g.phase).toBe('finished');
+  expect(g.winners).toEqual(['b']);
+  expect(() => show(g, 0)).toThrow();
+});
+
+test('equal scores share the win, and nobody wins without points', () => {
+  setup([1985]);
+  lock(g, 'a', 1, 0);
+  lock(g, 'b', 1, 0);
   expect(g.winners).toEqual(['a', 'b']);
-  expect(g.turn).toBe(3);
+  setup([1985]);
+  reveal(g);
+  expect(g.winners).toEqual([]);
 });
 
-test('without cards for a full round the longest timeline wins', () => {
-  setup([1985, 1970, 1999]);
-  play(1); next(g);
-  play(1); next(g);
-  expect(g.phase).toBe('finished');
-  expect(g.winners).toEqual(['a']);
-});
-
-test('starting needs two cards per player and at least one player', () => {
-  const few = newGame('BCDF', 'host', 10, [card(1980), card(1990), card(2000)]);
+test('starting needs a player and one card more than there are rounds', () => {
+  const few = newGame('BCDF', 'host', 2, [card(1980), card(1990)], 1950, 2020);
   expect(() => start(few, noShuffle)).toThrow();
   join(few, 'a', 'k', 'Anna');
-  join(few, 'b', 'k2', 'Bo');
   expect(() => start(few, noShuffle)).toThrow();
+  few.rounds = 1;
+  start(few, noShuffle);
+  expect(few.phase).toBe('playing');
 });
 
 test('names are unique, and nobody joins a started or full game', () => {
   expect(() => join(g, 'c', 'k', 'Cato')).toThrow();
-  const lobby = newGame('BCDF', 'host', 10, []);
+  const lobby = newGame('BCDF', 'host', 10, [], 1950, 2020);
   join(lobby, 'a', 'k', 'Anna');
   expect(() => join(lobby, 'b', 'k2', ' anna ')).toThrow();
   expect(() => join(lobby, 'b', 'k2', '  ')).toThrow();
@@ -87,25 +116,17 @@ test('names are unique, and nobody joins a started or full game', () => {
   expect(() => join(lobby, 'z', 'kz', 'En til')).toThrow();
 });
 
-test('skipping passes the turn and changes the turn number', () => {
-  const before = g.turn;
-  skip(g);
-  expect(currentId(g)).toBe('b');
-  expect(g.turn).not.toBe(before);
-  expect(years(0)).toEqual([1980]);
-});
-
-test('removing the current player moves the turn on', () => {
-  remove(g, 'a');
-  expect(g.players.map((p) => p.id)).toEqual(['b']);
-  expect(currentId(g)).toBe('b');
-  expect(g.card?.year).toBe(1970);
-});
-
-test('removing a waiting player leaves the current turn alone', () => {
-  const turn = g.turn;
+test('removing the player everyone waits for ends the round', () => {
+  lock(g, 'a', 1, 0);
   remove(g, 'b');
-  expect([currentId(g), g.turn]).toEqual(['a', turn]);
+  expect(g.step).toBe('revealed');
+  expect(scores()).toEqual([1000]);
+});
+
+test('removing a player between rounds changes nothing else', () => {
+  reveal(g);
+  remove(g, 'b');
+  expect([g.step, g.round, line().length]).toEqual(['revealed', 1, 2]);
 });
 
 test('removing the last player ends the game without a winner', () => {
@@ -115,17 +136,18 @@ test('removing the last player ends the game without a winner', () => {
   expect(g.winners).toEqual([]);
 });
 
-test('players never receive a hidden year, a link or a key', () => {
-  const seen = () => JSON.stringify(viewFor(g, 'b', new Set()));
-  expect(seen()).toContain('K1985');
-  for (const step of [() => {}, () => lock(g, 'a', 1)]) {
-    step();
-    expect(viewFor(g, 'b', new Set()).card?.year).toBeUndefined();
-    expect(viewFor(g, 'a', new Set()).card?.year).toBeUndefined();
-    expect(seen()).not.toMatch(/hemmelig|key-/);
-  }
+test('nobody receives a hidden year, and players never see links, keys, the next card or other answers', () => {
+  const view = (who: string) => viewFor(g, who, new Set(), 0);
+  lock(g, 'a', 1, 0);
+  for (const who of ['a', 'b', 'host']) expect(view(who).card).not.toHaveProperty('year');
+  expect(view('a').slot).toBe(1);
+  expect(view('b').slot).toBeNull();
+  expect(view('host').slot).toBeNull();
+  // Points before the reveal would tell whether the answer was right.
+  expect(view('a').players[0]).toMatchObject({ locked: true, points: 0, score: 0 });
+  expect(JSON.stringify(view('b'))).not.toMatch(/hemmelig|key-|K1970/);
   reveal(g);
-  expect(viewFor(g, 'b', new Set()).card?.year).toBe(1985);
-  expect(seen()).not.toMatch(/hemmelig|key-/);
-  expect(viewFor(g, 'host', new Set()).card?.link).toContain('hemmelig');
+  expect(view('b').card?.year).toBe(1985);
+  expect(JSON.stringify(view('b'))).not.toMatch(/hemmelig|key-|K1970/);
+  expect(view('host').next).toEqual({ title: 'K1970', category: 'musikk', link: 'https://hemmelig.no/1970' });
 });

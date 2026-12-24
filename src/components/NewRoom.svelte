@@ -7,7 +7,7 @@
   let extra = $state.raw<Card[]>(extraCards.get());
   let from = $state<number | null>(FIRST_YEAR);
   let to = $state<number | null>(thisYear);
-  let goal = $state<number | null>(10);
+  let rounds = $state<number | null>(10);
   let error = $state('');
   let cardError = $state('');
   let busy = $state(false);
@@ -31,8 +31,8 @@
   void load();
 
   const start = () => run(async () => {
-    if (from === null || to === null || goal === null || !seat.mayReplace()) return;
-    seat.set(await createRoom({ from, to, goal, extra }));
+    if (from === null || to === null || rounds === null || !seat.mayReplace()) return;
+    seat.set(await createRoom({ from, to, rounds, extra }));
     location.hash = '#/spill';
   });
 
@@ -73,10 +73,10 @@
       <label>Fra år <input type="number" inputmode="numeric" min="1" max="9999" required bind:value={from} /></label>
       <label>Til år <input type="number" inputmode="numeric" min={from ?? 1} max="9999" required bind:value={to} /></label>
     </div>
-    <label>Kort for å vinne <input type="number" inputmode="numeric" min="2" max="100" required bind:value={goal} /></label>
+    <label>Antall runder <input type="number" inputmode="numeric" min="1" max="100" required bind:value={rounds} /></label>
     {#if years}
-      <p aria-live="polite"><b>{count} kort</b> i perioden. Hver spiller trenger minst to.</p>
-      <button class="btn" disabled={busy || count < 2}>Start økt</button>
+      <p aria-live="polite"><b>{count} kort</b> i perioden.{#if rounds !== null && count <= rounds}{' '}{rounds} runder krever minst {rounds + 1}.{/if}</p>
+      <button class="btn" disabled={busy || rounds === null || count <= rounds}>Start økt</button>
     {:else if busy}
       <p role="status">Henter kortene …</p>
     {:else}

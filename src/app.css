@@ -5,9 +5,10 @@
   --ink: #23211e;
   --graphite: #57534c;
   --lead: #8b857b;
-  --sienna: #9a4527;
-  --sage: #4a6549;
-  --cobalt: #38557f;
+  --sienna: #b03427;
+  --sage: #2f6b45;
+  --cobalt: #2f5590;
+  --gold: #97660c;
   --hand: 'Architects Daughter', 'Segoe Print', 'Bradley Hand', cursive;
   --body: 'Atkinson Hyperlegible', system-ui, sans-serif;
   --snap: cubic-bezier(.22, 1.25, .36, 1);
@@ -20,7 +21,8 @@ body {
   font: 400 1.0625rem/1.5 var(--body);
   background: var(--paper) url(/pencil/grain.svg);
 }
-main { max-width: 32rem; margin: 0 auto; padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem calc(2.5rem + env(safe-area-inset-bottom)); }
+#app { isolation: isolate; }
+main { max-width: 32rem; margin: 0 auto; padding: calc(4.25rem + env(safe-area-inset-top)) 1.25rem calc(2.5rem + env(safe-area-inset-bottom)); }
 main:has(> .wide) { max-width: 70rem; }
 h1, h2, h3 { font-family: var(--hand); font-weight: 400; line-height: 1.15; margin: 0; text-wrap: balance; }
 h1 { font-size: 2.5rem; }
@@ -50,10 +52,10 @@ button { cursor: pointer; touch-action: manipulation; }
   font: 400 1.25rem/1.2 var(--hand); transition: transform .18s var(--ease);
 }
 .btn:not(.plain)::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--cobalt);
+  content: ''; position: absolute; inset: 0; z-index: -1; background: var(--sienna);
   mask: url(/pencil/fill.svg) 0 0 / 100% 100% no-repeat; transition: background-color .18s;
 }
-.btn:hover:not(:disabled)::before { background: #2b4468; }
+.btn:hover:not(:disabled)::before { background: #8d261b; }
 .btn:active:not(:disabled) { transform: translateY(2px) rotate(-.3deg); }
 .btn.plain { padding: 0 .75rem; border-image-source: url(/pencil/frame-b.svg); color: var(--ink); }
 .btn.plain:hover:not(:disabled) { color: var(--cobalt); }
@@ -68,6 +70,7 @@ input::placeholder { color: var(--graphite); opacity: 1; }
 
 .error { padding: .25rem 0 .25rem 1rem; border-left: 3px solid var(--sienna); color: #7d3218; font-weight: 700; }
 
+@media (max-height: 700px) { main { padding-top: calc(3.25rem + env(safe-area-inset-top)); } }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

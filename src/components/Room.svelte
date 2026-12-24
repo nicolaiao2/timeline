@@ -1,10 +1,13 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { MAX_POINTS, pointsAfter, type PublicCard } from '../../shared/game';
   import type { Seat } from '../../shared/protocol';
   import { seat as savedSeat } from '../lib/api';
   import { keepAwake, RoomConnection } from '../lib/room.svelte';
   import Icon from './Icon.svelte';
+  import Scoreboard from './Scoreboard.svelte';
   import Timeline from './Timeline.svelte';
+  import Trees from './Trees.svelte';
 
   let { seat }: { seat: Seat } = $props();
   // svelte-ignore state_referenced_locally
@@ -14,33 +17,50 @@
 
   const view = $derived(room.view);
   const isHost = $derived(view?.me === 'host');
-  const myTurn = $derived(!!view && view.currentId === view.me);
   const nameOf = (id: string | null) => view?.players.find((p) => p.id === id)?.name ?? '';
   const names = (ids: string[]) => new Intl.ListFormat('nb').format(ids.map(nameOf));
   const CATEGORY = { hendelse: 'Hendelse', musikk: 'Musikk', annet: 'Annet' };
 
-  // Choices belong to one turn, so a new turn starts clean.
-  const turn = $derived(view?.turn);
-  let picked = $state<{ turn: number; slot: number } | null>(null);
-  let looking = $state<{ turn: number; id: string } | null>(null);
-  const pickedSlot = $derived(picked?.turn === turn ? picked!.slot : null);
-  const shownId = $derived(looking && looking.turn === turn && view?.players.some((p) => p.id === looking!.id) ? looking.id : view?.currentId);
-  const shown = $derived(view?.players.find((p) => p.id === shownId));
-  const onCurrent = $derived(shownId === view?.currentId);
-  const slot = $derived(view?.step === 'placing' ? pickedSlot : view?.slot ?? null);
+  const ANSWER_MS = 6000;
+  /** Long enough for the rows to change places before the host can move on. */
+  const BOARD_MS = 3000;
+
+  const round = $derived(view?.round);
+  const placing = $derived(view?.step === 'placing');
+  const revealed = $derived(view?.step === 'revealed');
+  const me = $derived(view?.players.find((p) => p.id === view.me));
+  const waitingFor = $derived(view?.players.filter((p) => !p.locked) ?? []);
+
+  // A choice belongs to one round, so a new round starts clean.
+  let picked = $state<{ round: number; slot: number } | null>(null);
+  const pickedSlot = $derived(picked && picked.round === round ? picked.slot : null);
+  const choosing = $derived(placing && !!me && !me.locked);
 
   $effect(() => {
-    if (turn) scrollTo(0, 0);
+    if (round) scrollTo(0, 0);
   });
 
-  // Neste takes the place of Avslør, so a double tap must not pass the answer by.
-  const revealed = $derived(view?.step === 'revealed');
-  let mayGoOn = $state(false);
+  // After every round: first the answer, then the scoreboard, then the host may go on.
+  let stage = $state<'answer' | 'board' | 'ready'>('answer');
   $effect(() => {
-    mayGoOn = false;
-    if (!revealed) return;
-    const timer = setTimeout(() => (mayGoOn = true), 800);
-    return () => clearTimeout(timer);
+    stage = 'answer';
+    if (!revealed || !round) return;
+    const timers = [
+      setTimeout(() => { stage = 'board'; scrollTo(0, 0); }, ANSWER_MS),
+      setTimeout(() => (stage = 'ready'), ANSWER_MS + BOARD_MS),
+    ];
+    return () => timers.forEach(clearTimeout);
+  });
+  // The session can also end because everyone left, and then there is no answer to show.
+  const board = $derived(view?.phase === 'finished' && !revealed ? true : revealed && stage !== 'answer');
+
+  let now = $state(performance.now());
+  const shownAt = $derived(view ? performance.now() - view.elapsed : 0);
+  const worth = $derived(pointsAfter(now - shownAt));
+  $effect(() => {
+    if (!placing) return;
+    const timer = setInterval(() => (now = performance.now()), 100);
+    return () => clearInterval(timer);
   });
 
   function leave() {
@@ -71,7 +91,7 @@
       <section class="paper lobby">
         <p>Koden til økten</p>
         <p class="bigcode">{view.code}</p>
-        <p class="muted">Førstemann til {view.goal} kort vinner.</p>
+        <p class="muted">{view.rounds} runder. Raske og riktige svar gir flest poeng.</p>
       </section>
       <section class="stack">
         <h2>{view.players.length ? `${view.players.length} har blitt med` : 'Venter på spillere'}</h2>
@@ -89,74 +109,98 @@
       {:else}
         <p>Spillederen starter når alle er klare.</p>
       {/if}
+      <Trees />
       <button class="link" onclick={leave}>Forlat økten</button>
-    {:else if view.phase === 'playing' && view.card && shown}
-      <section class={['now', { placing: myTurn && view.step === 'placing' }]}>
-        <p class="muted">{myTurn ? 'Din tur' : `${nameOf(view.currentId)} har tur`} · {CATEGORY[view.card.category]} <Icon name={view.card.category} /></p>
-        <h1>{view.card.title}</h1>
+    {:else if board}
+      <header class="now">
+        <p class="muted">{view.phase === 'finished' ? 'Spillet er slutt' : `Etter runde ${view.round} av ${view.rounds}`}</p>
+        <h1>{view.phase !== 'finished' ? 'Poengtavlen' : view.winners.length ? `${names(view.winners)} vant!` : 'Ingen vinner'}</h1>
+      </header>
+      <Scoreboard players={view.players} me={view.me} />
+      {#if view.phase === 'finished'}
+        <Trees />
+        <Timeline cards={view.timeline} from={view.from} to={view.to} />
+        {#if isHost}<a class="btn narrow" href="#/ny" onclick={savedSeat.clear}>Start en ny økt</a>{/if}
+        <button class="link" onclick={leave}>Forlat økten</button>
+      {:else if view.next}
+        {@render upNext(view.next)}
+      {:else}
+        <p class="centre">Spillederen gjør klart neste kort.</p>
+      {/if}
+    {:else}
+      <section class={['now', { choosing }]}>
+        {#if view.card}
+          <p class="muted">Runde {view.round} av {view.rounds} · {CATEGORY[view.card.category]} <Icon name={view.card.category} /></p>
+          <h1>{view.card.title}</h1>
+          {#if view.card.link}<a class="btn plain" href={view.card.link} target="_blank" rel="noreferrer">Åpne lenken</a>{/if}
+        {:else}
+          <p class="muted">Dette kortet ligger på tidslinjen fra start</p>
+          <h1>{isHost ? 'Klar for første kort?' : 'Gjør deg klar!'}</h1>
+          {#if !isHost}<p>Spillederen viser snart det første kortet.</p>{/if}
+        {/if}
+        {#if placing && !me?.locked}
+          <div class="candle" aria-hidden="true">
+            <div class="wax" style:width="{(worth / MAX_POINTS) * 100}%"><svg viewBox="0 0 20 30"><path class="flame" d="M10 1C15 9 18 13 17 19 16 26 4 26 3 19 2 13 8 9 10 1Z" /><path class="core" d="M10 13C13 17 13 22 10 23 7 22 7 17 10 13Z" /></svg></div>
+            <span>{worth}</span>
+          </div>
+        {/if}
         <div role="status">
-          {#if view.step === 'revealed'}
-            <p class={['verdict', { right: view.correct }]}>{view.card.year} – {view.correct ? 'riktig!' : 'feil plass'}</p>
-          {:else if view.step === 'locked'}
-            <p>Svaret er låst. {isHost ? 'Avslør når dere er klare.' : 'Spillederen avslører snart.'}</p>
+          {#if revealed && view.card}
+            <p class={['verdict', { right: me?.points }]}>{view.card.year}{#if me}{' – '}{me.points ? `riktig! +${me.points}` : me.locked ? 'feil plass' : 'du rakk ikke å svare'}{/if}</p>
+          {:else if me?.locked && placing}
+            <p>Svaret er låst. Venter på {waitingFor.length > 3 ? `${waitingFor.length} andre` : names(waitingFor.map((p) => p.id))}.</p>
           {/if}
         </div>
-        {#if view.card.link}<a class="btn plain" href={view.card.link} target="_blank" rel="noreferrer">Åpne lenken</a>{/if}
       </section>
 
-      <div class="players" role="group" aria-label="Vis tidslinjen til">
-        {#each view.players as p (p.id)}
-          <button aria-pressed={p.id === shownId} onclick={() => (looking = { turn: view.turn, id: p.id })}>
-            {p.id === view.me ? 'Deg' : p.name}{p.connected ? '' : ' (frakoblet)'} <b>{p.timeline.length}</b>
-          </button>
-        {/each}
-      </div>
-      <p class="caption">{shown.id === view.me ? 'Din tidslinje' : `Tidslinjen til ${shown.name}`}: {shown.timeline.length} av {view.goal} kort</p>
-
-      {#key `${view.turn} ${shown.id}`}<Timeline
-        cards={shown.timeline} from={view.from} to={view.to}
-        onpick={myTurn && onCurrent && view.step === 'placing' ? (i) => (picked = { turn: view.turn, slot: i }) : undefined}
-        slot={onCurrent ? slot : null}
-        held={onCurrent && !(view.step === 'revealed' && view.correct) ? view.card : null}
-        wrong={view.step === 'revealed'}
-        fresh={onCurrent && view.step === 'revealed' && view.correct ? view.slot : null}
+      {#key view.round}<Timeline
+        cards={view.timeline} from={view.from} to={view.to}
+        onpick={choosing ? (i) => (picked = { round: view.round, slot: i }) : undefined}
+        slot={revealed ? view.placed : placing ? view.slot ?? pickedSlot : null}
+        held={placing && me ? view.card : null}
+        fresh={revealed ? view.placed : null}
       />{/key}
-      {#if isHost}<button class="link" onclick={() => removePlayer(shown.id)}>Fjern {shown.name} fra økten</button>{/if}
 
-      {#if isHost}
+      {#if view.step !== 'waiting'}
+        <ul class="players" aria-label={revealed ? 'Poeng i runden' : 'Hvem har låst'}>
+          {#each view.players as p (p.id)}
+            <li class={{ done: revealed ? p.points : p.locked }}>
+              {p.id === view.me ? 'Deg' : p.name}{p.connected ? '' : ' (frakoblet)'}
+              <b>{revealed ? `+${p.points}` : p.locked ? 'låst' : '…'}</b>
+              {#if isHost && placing && !p.locked}<button class="link" onclick={() => removePlayer(p.id)}>Fjern<span class="sr"> {p.name}</span></button>{/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      {#if view.step === 'waiting' && view.next}{@render upNext(view.next)}{/if}
+
+      {#if isHost && placing}
         <div class="bar">
-          {#if view.step === 'revealed'}
-            <button class="btn" disabled={!room.online || !mayGoOn} onclick={() => room.send({ type: 'next', turn: view.turn })}>Neste</button>
-          {:else}
-            <button class="btn plain" disabled={!room.online} onclick={() => confirm('Hoppe over turen? Kortet går ut av spillet.') && room.send({ type: 'skip', turn: view.turn })}>Hopp over</button>
-            <button class="btn" disabled={!room.online || view.step !== 'locked'} onclick={() => room.send({ type: 'reveal', turn: view.turn })}>
-              {view.step === 'locked' ? 'Avslør' : 'Venter på svar'}
-            </button>
-          {/if}
+          <p>{view.players.length - waitingFor.length} av {view.players.length} har låst</p>
+          <button class="btn plain" disabled={!room.online} onclick={() => confirm('Avslutte runden nå? De som ikke har låst, får ingen poeng.') && room.send({ type: 'reveal', round: view.round })}>Avslutt runden</button>
         </div>
-      {:else if myTurn && view.step === 'placing'}
+      {:else if choosing}
         <div class="bar">
-          <button class="btn" disabled={!room.online || pickedSlot === null || !onCurrent} onclick={() => pickedSlot !== null && room.send({ type: 'lock', turn: view.turn, slot: pickedSlot })}>
+          <button class="btn" disabled={!room.online || pickedSlot === null} onclick={() => pickedSlot !== null && room.send({ type: 'lock', round: view.round, slot: pickedSlot })}>
             {pickedSlot === null ? 'Velg en plass' : 'Lås svar'}
           </button>
         </div>
       {/if}
-    {:else}
-      <header class="paper narrow">
-        <p class="muted">Spillet er slutt</p>
-        <h1>{view.winners.length ? `${names(view.winners)} vant!` : 'Ingen vinner'}</h1>
-      </header>
-      {#each [...view.players].sort((a, b) => b.timeline.length - a.timeline.length) as p (p.id)}
-        <section class="stack result">
-          <h2>{p.name}: {p.timeline.length} kort</h2>
-          <Timeline cards={p.timeline} from={view.from} to={view.to} />
-        </section>
-      {/each}
-      {#if isHost}<a class="btn narrow" href="#/ny" onclick={savedSeat.clear}>Start en ny økt</a>{/if}
-      <button class="link" onclick={leave}>Forlat økten</button>
     {/if}
   </div>
 {/if}
+
+{#snippet upNext(card: PublicCard)}
+  <section class="paper narrow next">
+    <p class="muted">Neste kort · {CATEGORY[card.category]} <Icon name={card.category} /></p>
+    <h2>{card.title}</h2>
+    <p>Bare du ser dette. Klokken starter når du viser kortet.</p>
+    {#if card.link}<a class="btn plain" href={card.link} target="_blank" rel="noreferrer">Åpne lenken</a>{/if}
+  </section>
+  <div class="bar">
+    <button class="btn" disabled={!room.online || (revealed && stage !== 'ready')} onclick={() => view && room.send({ type: 'show', round: view.round })}>Vis kortet</button>
+  </div>
+{/snippet}
 
 <style>
   .playing { --bar: calc(5rem + env(safe-area-inset-bottom)); gap: .875rem; padding-bottom: 4rem; }
@@ -170,20 +214,26 @@
   .now h1 { font-size: clamp(1.625rem, 5.5vw, 2.5rem); max-width: 26ch; overflow-wrap: anywhere; }
   .verdict { font: 400 1.625rem/1.2 var(--hand); color: var(--sienna); }
   .verdict.right { color: var(--sage); }
-  .players { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1rem; }
-  .players button { position: relative; min-height: 2.75rem; padding: .25rem .375rem; border: 0; background: none; color: var(--graphite); overflow-wrap: anywhere; }
-  .players button::after { content: ''; position: absolute; inset: auto 0 .125rem; height: .5rem; background: var(--cobalt); mask: url(/pencil/underline.svg) 0 0 / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); transition: clip-path .3s var(--ease); }
-  .players button:hover { color: var(--ink); }
-  .players button[aria-pressed='true'] { color: var(--ink); }
-  .players button[aria-pressed='true']::after { clip-path: inset(0); }
-  .caption { text-align: center; color: var(--graphite); font-size: 1rem; }
+  .players { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .125rem 1.25rem; color: var(--graphite); overflow-wrap: anywhere; }
+  .players .done { color: var(--ink); }
+  .players .done b { color: var(--sage); }
+  .centre { text-align: center; }
+  .next { gap: .5rem; overflow-wrap: anywhere; }
+  .next .muted { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; }
+  /* The candle burns down as the answer loses value. */
+  .candle { display: flex; align-items: center; gap: .75rem; width: min(100%, 24rem); height: 2rem; }
+  .candle span { margin-left: auto; font: 400 1.375rem/1 var(--hand); color: var(--sienna); font-variant-numeric: tabular-nums; }
+  .wax { position: relative; flex: 0 1 auto; max-width: calc(100% - 5rem); height: .875rem; border: 1.5px solid var(--ink); border-radius: 5px 3px 6px 4px / 4px 6px 3px 5px; background: repeating-linear-gradient(115deg, #c8392b 0 9px, #e9d9c4 9px 15px); }
+  .wax svg { position: absolute; left: calc(100% - 2px); top: 50%; width: 1.125rem; margin-top: -.875rem; transform: rotate(90deg); overflow: visible; }
+  .flame { fill: #eeb02f; stroke: var(--ink); stroke-width: 1.5; }
+  .core { fill: #d9512c; }
   /* On a short screen the card itself shows the title while it is being placed. */
   @media (max-height: 700px) {
-    .playing { gap: .375rem; margin-top: -.75rem; }
-    .placing h1, .caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .playing { gap: .375rem; }
+    .choosing h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
-  .result { gap: .5rem; padding-top: 1.5rem; background: url(/pencil/rule.svg) repeat-x; }
   .bar { position: fixed; inset: auto 0 0; z-index: 6; display: flex; gap: .75rem; padding: .75rem max(1.25rem, calc(50vw - 15rem)) calc(.75rem + env(safe-area-inset-bottom)); background: url(/pencil/rule.svg) repeat-x, var(--paper) url(/pencil/grain.svg); }
+  .bar p { flex: 1; align-self: center; font: 400 1.25rem/1.2 var(--hand); }
   .bar .btn { flex: 1; }
   .bar .btn.plain { flex: 0 0 auto; }
 </style>

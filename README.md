@@ -1,16 +1,19 @@
 # Tidslinje
 
-Et familiespill for mobilen. Spillederen viser hendelser og musikk, og spillerne plasserer dem på hver sin tidslinje.
+Et familiespill for mobilen. Spillederen viser hendelser og musikk, og spillerne kappes om å plassere dem på en felles tidslinje.
 
 ## Slik spiller dere
 
-1. Spillederen trykker **Start en ny økt**, velger periode og hvor mange kort som skal til for å vinne, og starter.
+1. Spillederen trykker **Start en ny økt**, velger periode og antall runder, og starter.
 2. De andre åpner siden og blir med med koden på fire bokstaver og et navn. Et lag deler én mobil.
-3. Alle får ett startkort. Den som har tur, drar det nye kortet dit det passer på tidslinjen, og låser svaret.
-4. Spillederen avslører årstallet. Riktig kort blir stående, feil kort går ut.
-5. Når noen har nok kort, spilles runden ferdig. Alle som har nådd målet da, vinner.
+3. Spillederen ser neste kort før de andre, gjør klar musikken og trykker **Vis kortet**. Da starter klokken.
+4. Alle plasserer kortet på den samme tidslinjen og låser svaret. Ingen ser hvor de andre legger det.
+5. Når sistemann har låst, kommer fasiten av seg selv, og så scoreboardet.
+6. Flest poeng etter siste runde vinner.
 
-Regn med minst antall spillere ganger antall kort for seier, og gjerne halvparten til.
+Riktig svar gir 1000 poeng, som synker til 500 over 30 sekunder. Feil svar gir 0.
+
+Hvis en mobil faller ut, kan spillederen trykke **Avslutt runden** eller fjerne spilleren. Perioden må ha minst ett kort mer enn antall runder.
 
 ## Kortene
 

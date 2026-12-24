@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Christmas from './components/Christmas.svelte';
   import NewRoom from './components/NewRoom.svelte';
   import Home from './components/Home.svelte';
   import Room from './components/Room.svelte';
@@ -19,6 +20,7 @@
 
 <svelte:window onhashchange={() => { hash = location.hash; scrollTo(0, 0); }} />
 
+<Christmas />
 <main>
   {#if page === 'ny'}
     <NewRoom />

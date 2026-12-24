@@ -11,19 +11,18 @@
     /** Set when the viewer may choose a place. */
     onpick?: (slot: number) => void;
     slot?: number | null;
-    /** The card waiting for a place or lying in `slot`, or one that turned out wrong. */
+    /** The card waiting for a place or lying in `slot`. Its year is still hidden. */
     held?: PublicCard | null;
-    wrong?: boolean;
-    /** Index of a card that was just placed correctly. */
+    /** Index of the card that was just revealed. */
     fresh?: number | null;
   }
   let {
     cards, from = cards[0]?.year ?? 0, to = cards.at(-1)?.year ?? from,
-    onpick, slot = null, held = null, wrong = false, fresh = null,
+    onpick, slot = null, held = null, fresh = null,
   }: Props = $props();
 
   /** Room between two cards. Also the width of the buttons there. */
-  const GAP = $derived(onpick ? 36 : 20);
+  const GAP = 30;
   const TAP = 6;
   const EDGE = 56;
 
@@ -35,7 +34,7 @@
   // Every card sits in a cell. An open slot takes one cell and moves the later cards along.
   let drag = $state.raw<{ x: number; y: number; tilt: number } | null>(null);
   let hover = $state<number | null>(null);
-  const cardWidth = $derived(width < 380 ? 128 : width < 600 ? 140 : 176);
+  const cardWidth = $derived(width < 380 ? 104 : width < 600 ? 112 : 168);
   const step = $derived(cardWidth + GAP);
   const open = $derived(held ? hover ?? slot : null);
   const parked = $derived(!drag && open === null);
@@ -62,7 +61,7 @@
   const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
   const percent = (year: number) => Math.min(100, Math.max(0, ((year - from) / (to - from || 1)) * 100));
   const range = $derived.by(() => {
-    if (open === null || !held || held.year !== undefined) return null;
+    if (open === null || !held) return null;
     const left = percent(cards[open - 1]?.year ?? from);
     return { left, width: percent(cards[open]?.year ?? to) - left };
   });
@@ -139,6 +138,21 @@
     heldCard?.focus({ preventScroll: true });
   }
 
+  /** A tap on a card means the nearest side of it, so the player never has to aim for the plus. */
+  function tapLine(e: MouseEvent & { currentTarget: HTMLElement }) {
+    if (!onpick || (e.target as Element).closest('.held, .gap')) return;
+    const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
+    void pick(cards.filter((_, i) => cardX(i) + cardWidth / 2 < x).length);
+  }
+
+  /** The ruler shows the whole period, so a tap there reaches places outside the screen. */
+  function tapRuler(e: MouseEvent & { currentTarget: HTMLElement }) {
+    if (!onpick) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const year = from + ((e.clientX - box.left) / box.width) * (to - from);
+    void pick(cards.filter((c) => c.year! < year).length);
+  }
+
   function key(e: KeyboardEvent) {
     const now = slot ?? Math.floor(cards.length / 2);
     const to = { ArrowLeft: slot === null ? now : now - 1, ArrowRight: now + 1, Home: 0, End: cards.length }[e.key];
@@ -159,6 +173,13 @@
       }
     });
   });
+  // The middle of the line is the shortest way to every place.
+  let centred = false;
+  $effect(() => {
+    if (!width || centred) return;
+    centred = true;
+    if (slot === null) void tick().then(() => { if (scroller) scroller.scrollLeft = (scroller.scrollWidth - width) / 2; });
+  });
   onDestroy(() => cancelAnimationFrame(frame));
 </script>
 
@@ -171,9 +192,11 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="scroller" bind:this={scroller} bind:clientWidth={width} tabindex="0" role="region" aria-label="Kortene på tidslinjen">
     {#if width}
-      <ol style:width="{Math.max(width, total)}px" style:padding-top="{lane}px" style:--w="{cardWidth}px" class={{ busy: hover !== null }}>
+      <!-- The plus buttons and the arrow keys do the same without a pointer. -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+      <ol onclick={tapLine} style:width="{Math.max(width, total)}px" style:padding-top="{lane}px" style:--w="{cardWidth}px" class={{ busy: hover !== null, open: onpick }}>
         {#if held}
-          <li class={['held', { parked, dragging: drag, wrong }]} style:transform="translate({at.x}px, {at.y}px)" style:left={parked ? `${(width - cardWidth) / 2}px` : null}>
+          <li class={['held', { parked, dragging: drag }]} style:transform="translate({at.x}px, {at.y}px)" style:left={parked ? `${(width - cardWidth) / 2}px` : null}>
             {#if onpick}
               <button
                 class={['card', held.category, { alt: held.title.length % 2 }]} bind:this={heldCard} bind:offsetHeight={cardHeight}
@@ -186,10 +209,9 @@
             {:else}
               <div class={['card', held.category, { alt: held.title.length % 2 }]}>
                 {@render face(held)}
-                {#if wrong}<svg class="cross" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M6 8C35 34 66 62 95 93" /><path pathLength="1" d="M94 7C68 36 34 64 7 94" /></svg>{/if}
               </div>
             {/if}
-            <span class="year">{held.year ?? (parked || drag ? '' : '?')}</span>
+            <span class="year">{parked || drag ? '' : '?'}</span>
           </li>
         {/if}
         {#if drag && open !== null}
@@ -210,16 +232,16 @@
 
   {#if held}
     <p class="where" aria-live="polite">
-      {#if open !== null}{capital(place(open))}{:else if onpick}Dra kortet på plass, eller trykk +{/if}
+      {#if open !== null}{capital(place(open))}{:else if onpick}Trykk der kortet hører hjemme{/if}
     </p>
   {/if}
 
-  <div class="span" role="img" aria-label="Tidslinjen går fra {from} til {to}">
+  <div class="span" role="group" aria-label="Tidslinjen går fra {from} til {to}">
     <b>{from}</b>
-    <div class="ruler">
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class={['ruler', { open: onpick }]} onclick={tapRuler}>
       {#if range}<i class="range" style:left="{range.left}%" style:width="{range.width}%"></i>{/if}
       {#each keyed as { card, key } (key)}<i class="dot {card.category}" style:left="{percent(card.year!)}%"></i>{/each}
-      {#if held?.year !== undefined}<i class="dot miss" style:left="{percent(held.year)}%"></i>{/if}
     </div>
     <b>{to}</b>
   </div>
@@ -245,19 +267,23 @@
     transition: transform .38s var(--snap); pointer-events: none;
   }
   li > * { pointer-events: auto; }
+  /* The empty year of a loose card lies over the cards below it and must not take their taps. */
+  li > .year { pointer-events: none; }
+  .open { cursor: pointer; }
 
   .card {
     position: relative; flex: 1; width: 100%; min-height: 7rem; display: flex; flex-direction: column; gap: .375rem; padding: 0;
     border: 12px solid transparent; border-image: url(/pencil/frame-a.svg) 12 fill / 12px stretch;
-    background: none; color: var(--ink); text-align: left; font: 400 1rem/1.3 var(--body);
+    background: none; color: var(--ink); text-align: left; font: 400 .9375rem/1.25 var(--body);
   }
   .card.alt { border-image-source: url(/pencil/frame-b.svg); }
   .title { overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 11 4 4; }
+  li:not(.held) .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
   .hendelse { --tone: var(--sienna); }
   .musikk { --tone: var(--cobalt); }
   .annet { --tone: var(--sage); }
   .mark { position: relative; display: flex; align-items: center; height: 1.625rem; color: var(--tone); }
-  .mark::after { content: ''; flex: 1; align-self: stretch; margin-left: .5rem; background: var(--tone); opacity: .5; mask: url(/pencil/hatch.svg); border-radius: 40% 8px 60% 10px / 8px 50% 10px 60%; }
+  .mark::after { content: ''; flex: 1; align-self: stretch; margin-left: .5rem; background: var(--tone); opacity: .8; mask: url(/pencil/hatch.svg); border-radius: 40% 8px 60% 10px / 8px 50% 10px 60%; }
 
   /* The stem ties the card to the line, with the year below. */
   .year, .ghost span { display: grid; place-items: end center; height: 3.75rem; font: 400 1.375rem/1.5 var(--hand); }
@@ -283,15 +309,12 @@
   .ghost .card { border-image-source: url(/pencil/frame-dashed.svg); }
   .ghost span { color: var(--cobalt); }
 
-  .gap { width: 36px; z-index: 1; padding-bottom: 3.75rem; }
+  .gap { width: 30px; z-index: 1; padding-bottom: 3.75rem; }
   .gap button { flex: 1; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--cobalt); font-size: 1.125rem; transition: background-color .15s, opacity .15s; }
   .gap button:hover { background: color-mix(in srgb, var(--cobalt) 12%, transparent); border-radius: 40% 55% 45% 60% / 12px; }
   .busy .gap button { opacity: 0; }
 
-  .cross, .ring { position: absolute; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; }
-  .cross { inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); stroke: var(--sienna); }
-  .cross path { vector-effect: non-scaling-stroke; stroke-width: 2.5; opacity: .75; }
-  .wrong .year { color: var(--sienna); }
+  .ring { position: absolute; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; }
   .ring { left: 50%; bottom: -.25rem; width: 5.25rem; height: 2.375rem; margin-left: -2.625rem; stroke: var(--sage); stroke-width: 2.5; }
   .ring path { stroke-dasharray: 1; animation: draw .7s .1s var(--ease) backwards; }
   .fresh .year { color: var(--sage); }
@@ -305,13 +328,17 @@
   }
   .span b { font: 400 1.25rem/1.4 var(--hand); }
   .ruler { position: relative; height: 1.75rem; background: url(/pencil/rule.svg) 0 50% repeat-x; }
+  .ruler.open { height: 2.75rem; }
   .ruler::before, .ruler::after { content: ''; position: absolute; top: 25%; height: 50%; width: 2px; background: var(--graphite); transform: rotate(3deg); }
   .ruler::after { right: 0; }
   .dot { position: absolute; z-index: 1; top: 50%; width: 11px; height: 11px; margin: -5.5px; background: var(--tone); border-radius: 52% 48% 45% 55% / 48% 55% 45% 52%; box-shadow: 0 0 0 2px var(--paper); transition: left .3s var(--ease); }
-  .miss { --tone: transparent; border: 2.5px solid var(--sienna); }
   .range { position: absolute; top: 12%; height: 76%; min-width: 6px; background: var(--cobalt); opacity: .7; mask: url(/pencil/hatch.svg); transition: left .3s var(--ease), width .3s var(--ease); }
 
-  @media (max-height: 700px) { .card { min-height: 5.5rem; } .timeline { gap: .25rem; } }
+  @media (max-height: 700px) {
+    .card { min-height: 5.5rem; }
+    .timeline { gap: .25rem; }
+    .where { position: sticky; bottom: calc(var(--bar, 0rem) + 3.25rem); z-index: 5; background: var(--paper) url(/pencil/grain.svg); }
+  }
 
   @keyframes nudge { 50% { transform: translateX(6px); } }
   @keyframes appear { from { opacity: 0; } }
