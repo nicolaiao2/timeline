@@ -1,4 +1,5 @@
-import type { Seat, StoredDeck } from '../../shared/protocol';
+import type { Card } from '../../shared/cards';
+import type { NewRoom, Seat } from '../../shared/protocol';
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -14,16 +15,15 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return result;
 }
 
-export const createDeck = () => call<{ id: string }>('POST', 'deck', {});
-export const loadDeck = (id: string) => call<StoredDeck>('GET', `deck/${encodeURIComponent(id)}`);
-export const saveDeck = (id: string, deck: StoredDeck) => call<{ version: number }>('PUT', `deck/${encodeURIComponent(id)}`, deck);
-export const createRoom = (deckId: string, goal: number) => call<Seat>('POST', 'room', { deckId, goal });
+/** The year of every card in `kort.yaml`. */
+export const loadYears = () => call<number[]>('GET', 'years');
+export const createRoom = (room: NewRoom) => call<Seat>('POST', 'room', room);
 export const joinRoom = (code: string, name: string) => call<Seat>('POST', `room/${encodeURIComponent(code)}/join`, { name });
 
 export const message = (e: unknown) => (e instanceof Error ? e.message : 'Noe gikk galt. Prøv igjen.');
 
 const SEAT = 'tidslinje.plass';
-const DECK = 'tidslinje.kortstokk';
+const EXTRA = 'tidslinje.egnekort';
 export const seat = {
   get: (): Seat | null => JSON.parse(localStorage.getItem(SEAT) ?? 'null'),
   set: (s: Seat) => localStorage.setItem(SEAT, JSON.stringify(s)),
@@ -34,13 +34,8 @@ export const seat = {
     return !now || confirm(`Du er allerede med i økten ${now.code}. Forlate den? Du kan ikke komme inn igjen på samme plass.`);
   },
 };
-/** Deck text that is not saved yet, kept so a closed page does not lose it. */
-export const draftText = {
-  get: (id: string) => localStorage.getItem(`tidslinje.utkast.${id}`),
-  set: (id: string, text: string) => localStorage.setItem(`tidslinje.utkast.${id}`, text),
-  clear: (id: string) => localStorage.removeItem(`tidslinje.utkast.${id}`),
-};
-export const myDeck = {
-  get: () => localStorage.getItem(DECK),
-  set: (id: string) => localStorage.setItem(DECK, id),
+/** Cards the host has added on this device. */
+export const extraCards = {
+  get: (): Card[] => JSON.parse(localStorage.getItem(EXTRA) ?? '[]'),
+  set: (cards: Card[]) => localStorage.setItem(EXTRA, JSON.stringify(cards)),
 };

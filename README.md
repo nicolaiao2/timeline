@@ -4,7 +4,7 @@ Et familiespill for mobilen. Spillederen viser hendelser og musikk, og spillerne
 
 ## Slik spiller dere
 
-1. Spillederen lager en kortstokk, velger hvor mange kort som skal til for å vinne, og trykker **Start økt**.
+1. Spillederen trykker **Start en ny økt**, velger periode og hvor mange kort som skal til for å vinne, og starter.
 2. De andre åpner siden og blir med med koden på fire bokstaver og et navn. Et lag deler én mobil.
 3. Alle får ett startkort. Den som har tur, velger hvor det nye kortet passer, og låser svaret.
 4. Spillederen avslører årstallet. Riktig kort blir stående, feil kort går ut.
@@ -12,26 +12,30 @@ Et familiespill for mobilen. Spillederen viser hendelser og musikk, og spillerne
 
 Regn med minst antall spillere ganger antall kort for seier, og gjerne halvparten til.
 
-## Kortstokken
+## Kortene
 
-Kortene skrives i YAML, se [`eksempel.yaml`](eksempel.yaml). Åpne filen eller lim inn teksten på kortstokksiden. Den erstatter hele kortstokken når du lagrer. Enkeltkort kan også endres i skjemaet på siden, men da forsvinner kommentarene i teksten.
+Alle kortene ligger i [`kort.yaml`](kort.yaml). Legg til en linje med årstall og tittel under riktig kategori, og push til `main`. Perioden som velges når økten starter, avgjør hvilke kort som blir med.
 
-Kortstokken åpnes med en hemmelig lenke. Alle som har den, kan endre kortene, og den kan ikke gjenopprettes hvis den mistes. Ta vare på den, eller last ned YAML-filen.
+`npm test` sjekker filen og viser linjenummer ved feil. Den samme sjekken kjører før publisering, så en ødelagt fil stopper der.
+
+Spillederen kan i tillegg legge til egne kort på siden. De lagres bare på den enheten, og nettleseren kan slette dem, så varige kort hører hjemme i filen.
+
+Filen inneholder fasiten. Hold repoet privat hvis spillerne ikke skal kunne finne den.
 
 ## Development
 
-Svelte and TypeScript on Cloudflare Workers, with one Durable Object per session and one per deck.
+Svelte and TypeScript on Cloudflare Workers, with one Durable Object per session.
 
 ```bash
 npm install
 npm run dev      # http://localhost:8787
-npm test         # rules and YAML format
+npm test         # rules and kort.yaml
 npm run check    # types
 npm run e2e      # plays a whole game; needs Google Chrome
 ```
 
-- `shared/`: rules, YAML format and message types, used by both sides
-- `worker/`: API, sessions and deck storage
+- `shared/`: rules, card format and message types, used by both sides
+- `worker/`: API and sessions, with `kort.yaml` built in
 - `src/`: the interface
 
 ## Hosting

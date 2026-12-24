@@ -28,7 +28,7 @@ h2 { font-size: 1.625rem; }
 h3 { font-size: 1.3rem; }
 p { margin: 0; }
 a { color: inherit; }
-button, input, textarea { font: inherit; color: inherit; }
+button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--tape); outline-offset: 2px; }
 .paper :focus-visible { outline-color: var(--musikk); }
@@ -45,7 +45,6 @@ button { cursor: pointer; touch-action: manipulation; }
 .link { min-height: 2.75rem; padding: 0 .25rem; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 
 label, .label { display: grid; gap: .3rem; font-weight: 600; font-size: 1rem; }
-input:not([type='radio'], [type='file']), textarea { width: 100%; min-height: 3rem; padding: .5rem .75rem; border: 2px solid #7b8b85; border-radius: 6px; background: var(--paper); color: var(--ink); font-weight: 400; }
-textarea { min-height: 16rem; font: 400 1rem/1.5 ui-monospace, Menlo, monospace; white-space: pre; overflow: auto; }
+input:not([type='radio'], [type='file']) { width: 100%; min-height: 3rem; padding: .5rem .75rem; border: 2px solid #7b8b85; border-radius: 6px; background: var(--paper); color: var(--ink); font-weight: 400; }
 
 .error { padding: .625rem .875rem; border-radius: 6px; background: #fde7e3; color: #7c1b0c; font-weight: 600; }

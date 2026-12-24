@@ -1,12 +1,11 @@
 <script lang="ts">
-  import { createDeck, joinRoom, message, myDeck, seat } from '../lib/api';
+  import { joinRoom, message, seat } from '../lib/api';
 
   let code = $state('');
   let name = $state('');
   let error = $state('');
   let busy = $state(false);
   const current = seat.get();
-  const deckId = myDeck.get();
 
   async function run(work: () => Promise<void>) {
     error = '';
@@ -22,13 +21,6 @@
       seat.set(await joinRoom(wanted, name));
     }
     location.hash = '#/spill';
-  });
-
-  const newDeck = () => run(async () => {
-    if (deckId && !confirm('Lage en ny, tom kortstokk? Den gamle finnes bare via den hemmelige lenken, så ta vare på den først.')) return;
-    const { id } = await createDeck();
-    myDeck.set(id);
-    location.hash = `#/kort/${id}`;
   });
 </script>
 
@@ -54,11 +46,8 @@
 
   <section class="host">
     <h2>Er du spilleder?</h2>
-    <p>Lag kortstokken og start økten herfra.</p>
-    <div class="row">
-      {#if deckId}<a class="btn plain" href="#/kort/{deckId}">Åpne kortstokken</a>{/if}
-      <button class="btn plain" onclick={newDeck} disabled={busy}>Lag ny kortstokk</button>
-    </div>
+    <p>Velg periode, start økten og del koden med de andre.</p>
+    <a class="btn plain" href="#/ny">Start en ny økt</a>
   </section>
 </div>
 

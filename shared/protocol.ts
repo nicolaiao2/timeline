@@ -1,3 +1,4 @@
+import type { Card } from './cards';
 import type { View } from './game';
 
 /** The first message on a socket must be `hello`. Turn messages carry the turn they were meant for. */
@@ -14,5 +15,6 @@ export type ServerMessage =
   | { type: 'error'; message: string }
   | { type: 'gone' };
 
-export interface StoredDeck { yaml: string; version: number }
+/** `extra` holds cards the host added in the browser. */
+export interface NewRoom { from: number; to: number; goal: number; extra: Card[] }
 export interface Seat { code: string; key: string }

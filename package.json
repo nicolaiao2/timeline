@@ -4,12 +4,12 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite build && wrangler dev",
-    "build": "vite build",
+    "dev": "npm run build && wrangler dev",
+    "build": "vitest run && vite build",
     "test": "vitest run",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc -p tsconfig.worker.json",
     "e2e": "vite build && node e2e/run.mjs",
-    "deploy": "vite build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "yaml": "^2.9.1"

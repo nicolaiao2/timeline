@@ -1,15 +1,16 @@
 import { DurableObject } from 'cloudflare:workers';
-import { inPeriod, parseDeck, type Card } from '../shared/deck';
+import kort from '../kort.yaml';
+import { checkCard, MAX_EXTRA, parseCards, type Card } from '../shared/cards';
 import * as game from '../shared/game';
-import type { ClientMessage, ServerMessage, StoredDeck } from '../shared/protocol';
+import type { ClientMessage, ServerMessage } from '../shared/protocol';
 
 interface Env {
   ROOMS: DurableObjectNamespace<Room>;
-  DECKS: DurableObjectNamespace<DeckStore>;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_BODY = 500_000;
+const CARDS = parseCards(kort).cards;
 /** No vowels, so a code never spells a word. */
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
 
@@ -17,23 +18,6 @@ const secret = () => crypto.randomUUID().replaceAll('-', '');
 const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (error: string, status: number) => json({ error }, status);
-
-export class DeckStore extends DurableObject<Env> {
-  read(): StoredDeck | null {
-    return this.ctx.storage.kv.get<StoredDeck>('deck') ?? null;
-  }
-
-  create(yaml: string) {
-    this.ctx.storage.kv.put('deck', { yaml, version: 1 } satisfies StoredDeck);
-  }
-
-  /** Returns the new version, or null when someone else has saved since `version`. */
-  save(yaml: string, version: number): number | null {
-    if (this.read()?.version !== version) return null;
-    this.ctx.storage.kv.put('deck', { yaml, version: version + 1 } satisfies StoredDeck);
-    return version + 1;
-  }
-}
 
 export class Room extends DurableObject<Env> {
   private game: game.Game | undefined;
@@ -167,45 +151,29 @@ export class Room extends DurableObject<Env> {
 async function handle(request: Request, env: Env): Promise<Response> {
   const [, , kind, id, action] = new URL(request.url).pathname.split('/');
   const route = `${request.method} ${kind}${id ? '/:id' : ''}${action ? `/${action}` : ''}`;
-  const deck = (deckId: string) => env.DECKS.get(env.DECKS.idFromName(deckId));
   const room = (code: string) => env.ROOMS.get(env.ROOMS.idFromName(code.toUpperCase()));
 
-  if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return fail('Filen er for stor.', 413);
+  if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return fail('For mange kort.', 413);
   const body = request.method === 'GET' ? {} : ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
   switch (route) {
-    case 'POST deck': {
-      const deckId = secret();
-      await deck(deckId).create('');
-      return json({ id: deckId });
-    }
-    case 'GET deck/:id': {
-      const stored = await deck(id).read();
-      return stored ? json(stored) : fail('Fant ikke kortstokken.', 404);
-    }
-    case 'PUT deck/:id': {
-      const { yaml, version } = body;
-      if (typeof yaml !== 'string' || yaml.length > MAX_BODY || typeof version !== 'number') return fail('Ugyldig kortstokk.', 400);
-      const { errors } = parseDeck(yaml);
-      if (errors.length) return fail(`Linje ${errors[0].line}: ${errors[0].message}`, 400);
-      const saved = await deck(id).save(yaml, version);
-      return saved === null
-        ? fail('Kortstokken er endret et annet sted. Last siden på nytt før du lagrer.', 409)
-        : json({ version: saved });
-    }
+    // Years alone let the host see how many cards a period has without giving any answers away.
+    case 'GET years':
+      return json(CARDS.map((c) => c.year));
     case 'POST room': {
-      const { deckId, goal } = body;
-      if (typeof deckId !== 'string' || !Number.isInteger(goal) || (goal as number) < 2 || (goal as number) > 100) {
-        return fail('Antall kort for seier må være mellom 2 og 100.', 400);
-      }
-      const stored = await deck(deckId).read();
-      if (!stored) return fail('Fant ikke kortstokken.', 404);
-      const parsed = parseDeck(stored.yaml).deck;
-      const cards = parsed.cards.filter((c) => inPeriod(parsed, c));
-      if (cards.length < 2) return fail('Legg inn minst to kort i perioden først.', 400);
+      const { from, to, goal, extra } = body;
+      const whole = (n: unknown, min: number, max: number): n is number => Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
+      if (!whole(from, 1, 9999) || !whole(to, 1, 9999) || from > to) return fail('Fra-året kan ikke være senere enn til-året.', 400);
+      if (!whole(goal, 2, 100)) return fail('Antall kort for å vinne må være mellom 2 og 100.', 400);
+      if (!Array.isArray(extra) || extra.length > MAX_EXTRA) return fail(`Du kan legge til høyst ${MAX_EXTRA} egne kort.`, 400);
+      const own = extra.map(checkCard);
+      const problem = own.find((c) => typeof c === 'string');
+      if (problem) return fail(problem, 400);
+      const cards = [...CARDS, ...(own as Card[])].filter((c) => c.year >= from && c.year <= to);
+      if (cards.length < 2) return fail('Perioden må ha minst to kort.', 400);
       for (let attempt = 0; attempt < 10; attempt++) {
         const code = newCode();
-        const key = await room(code).create(code, goal as number, cards);
+        const key = await room(code).create(code, goal, cards);
         if (key) return json({ code, key });
       }
       return fail('Fant ingen ledig kode. Prøv igjen.', 503);

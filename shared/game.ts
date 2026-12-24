@@ -1,4 +1,4 @@
-import type { Card, Category } from './deck';
+import type { Card, Category } from './cards';
 
 export const MAX_PLAYERS = 20;
 export class RuleError extends Error {}
@@ -76,7 +76,7 @@ export function start(g: Game, shuffle: <T>(list: T[]) => T[] = shuffled) {
   rule(g.phase === 'lobby', 'Spillet har allerede startet.');
   rule(g.players.length > 0, 'Vent til noen har blitt med.');
   const needed = g.players.length * 2;
-  rule(g.deck.length >= needed, `Dere trenger minst ${needed} kort, men kortstokken har ${g.deck.length} i perioden.`);
+  rule(g.deck.length >= needed, `Dere trenger minst ${needed} kort, men det er bare ${g.deck.length} i perioden.`);
   g.deck = shuffle(g.deck).reverse();
   for (const p of g.players) p.timeline = [g.deck.pop()!];
   g.phase = 'playing';

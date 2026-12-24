@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import type { Seat } from '../../shared/protocol';
-  import { myDeck, seat as savedSeat } from '../lib/api';
+  import { seat as savedSeat } from '../lib/api';
   import { keepAwake, RoomConnection } from '../lib/room.svelte';
   import Timeline from './Timeline.svelte';
 
@@ -16,7 +16,6 @@
   const myTurn = $derived(!!view && view.currentId === view.me);
   const nameOf = (id: string | null) => view?.players.find((p) => p.id === id)?.name ?? '';
   const names = (ids: string[]) => new Intl.ListFormat('nb').format(ids.map(nameOf));
-  const deckId = myDeck.get();
   const CATEGORY = { hendelse: 'Hendelse', musikk: 'Musikk', annet: 'Annet' };
 
   // Choices belong to one turn, so a new turn starts clean.
@@ -152,7 +151,7 @@
           <Timeline cards={p.timeline} />
         </section>
       {/each}
-      {#if isHost && deckId}<a class="btn listen" href="#/kort/{deckId}" onclick={savedSeat.clear}>Start en ny økt</a>{/if}
+      {#if isHost}<a class="btn listen" href="#/ny" onclick={savedSeat.clear}>Start en ny økt</a>{/if}
       <button class="link" onclick={leave}>Forlat økten</button>
     {/if}
   </div>

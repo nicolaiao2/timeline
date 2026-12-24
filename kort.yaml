@@ -1,0 +1,87 @@
+# Kortene i spillet. Hvert kort er én linje: - årstall: tittel
+# Titler med kolon, # eller anførselstegn må ha enkle anførselstegn rundt seg.
+# Et kort kan ha en lenke på linjen under. Bare spillederen ser den:
+#   - 1985: Sangtittel – Artist
+#     lenke: https://...
+# Kjør "npm test" for å sjekke filen.
+
+hendelser:
+  - 1952: Vinter-OL i Oslo
+  - 1953: Edmund Hillary og Tenzing Norgay når toppen av Mount Everest
+  - 1957: Sovjetunionen skyter opp satellitten Sputnik 1
+  - 1960: NRK åpner fjernsynet offisielt
+  - 1961: Jurij Gagarin blir det første mennesket i rommet
+  - 1963: President John F. Kennedy blir skutt
+  - 1967: Folketrygden innføres i Norge
+  - 1969: Mennesket lander på månen for første gang
+  - 1972: Norge stemmer nei til EF
+  - 1973: Bilfrie helger i Norge på grunn av oljekrisen
+  - 1975: Vietnamkrigen slutter
+  - 1981: Gro Harlem Brundtland blir Norges første kvinnelige statsminister
+  - 1986: Atomulykken i Tsjernobyl
+  - 1989: Berlinmuren faller
+  - 1990: Nelson Mandela slippes fri fra fengsel
+  - 1991: Harald 5. blir konge
+  - 1994: Vinter-OL på Lillehammer
+  - 1997: Prinsesse Diana dør
+  - 1998: Norge slår Brasil i fotball-VM for menn
+  - 2001: Kronprins Haakon og Mette-Marit gifter seg
+  - 2004: Prinsesse Ingrid Alexandra blir født
+  - 2008: Barack Obama blir valgt til president for første gang
+  - 2010: Askeskyen fra Eyjafjallajökull stopper flytrafikken
+  - 2016: Storbritannia stemmer for å forlate EU
+  - 2020: Norge stenger ned på grunn av koronaviruset
+  - 2022: Dronning Elizabeth 2. dør
+
+musikk:
+  - 1956: Hound Dog – Elvis Presley
+  - 1963: She Loves You – The Beatles
+  - 1965: (I Can't Get No) Satisfaction – The Rolling Stones
+  - 1971: Imagine – John Lennon
+  - 1974: Waterloo – ABBA
+  - 1975: Bohemian Rhapsody – Queen
+  - 1976: Dancing Queen – ABBA
+  - 1978: Mil etter mil – Jahn Teigen
+  - 1982: Albumet Thriller – Michael Jackson
+  - 1984: Last Christmas – Wham!
+  - 1985: La det swinge – Bobbysocks
+  - 1987: Never Gonna Give You Up – Rick Astley
+  - 1991: Smells Like Teen Spirit – Nirvana
+  - 1994: All I Want for Christmas Is You – Mariah Carey
+  - 1995: Nocturne – Secret Garden
+  - 1996: Wannabe – Spice Girls
+  - 1997: Barbie Girl – Aqua
+  - 1998: ...Baby One More Time – Britney Spears
+  - 2003: Crazy in Love – Beyoncé
+  - 2009: Fairytale – Alexander Rybak
+  - 2010: Rolling in the Deep – Adele
+  - 2012: Gangnam Style – Psy
+  - 2013: The Fox (What Does the Fox Say?) – Ylvis
+  - 2014: Shake It Off – Taylor Swift
+  - 2017: Despacito – Luis Fonsi og Daddy Yankee
+  - 2023: Flowers – Miley Cyrus
+
+annet:
+  - 1955: Disneyland åpner i California
+  - 1958: LEGO-klossen slik vi kjenner den, blir patentert
+  - 1959: Barbie-dukken lanseres
+  - 1969: Den første norske Olsenbanden-filmen
+  - 1975: Flåklypa Grand Prix har premiere
+  - 1977: Den første Star Wars-filmen har premiere
+  - 1979: Julekalenderen Jul i Skomakergata vises for første gang
+  - 1981: IBM lanserer sin første PC
+  - 1985: Super Mario Bros. lanseres i Japan
+  - 1990: Hjemme alene har kinopremiere i USA
+  - 1993: Jurassic Park har premiere
+  - 1995: Toy Story har kinopremiere i USA
+  - 1997: Den første Harry Potter-boken utgis i Storbritannia
+  - 1998: Google blir grunnlagt
+  - 2001: 'Ringenes herre: Ringens brorskap har premiere'
+  - 2004: Facebook lanseres
+  - 2005: Den første videoen legges ut på YouTube
+  - 2007: Den første iPhone-en kommer i salg
+  - 2010: Den første iPad-en kommer i salg
+  - 2013: Disney-filmen Frost har premiere
+  - 2015: Første sesong av Skam
+  - 2016: Pokémon Go lanseres
+  - 2022: ChatGPT lanseres

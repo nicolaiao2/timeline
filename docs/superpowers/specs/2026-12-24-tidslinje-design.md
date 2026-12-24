@@ -21,49 +21,30 @@ En nettside for en familielek der spillerne plasserer hendelser, musikk og annet
 
 Det skal ikke være mulig å finne årstallet i nettleseren før det er avslørt.
 
-## Kortstokk
+## Kort
 
-Et kort har:
+Et kort har tittel, år, kategori (hendelse, musikk eller annet) og eventuelt en http(s)-lenke som bare spillederen ser.
 
-| Felt | Krav |
-|---|---|
-| Tittel | Påkrevd |
-| År | Påkrevd, helt tall |
-| Kategori | Hendelse, musikk eller annet |
-| Lenke | Valgfri, bare synlig for spillederen, må være http(s) |
-
-Kortstokken lagres på serveren og åpnes med en hemmelig lenke. Den kan dermed fylles ut på PC og brukes på mobil. Nettleseren husker lenken. Alle som har lenken, kan endre kortstokken.
-
-Hovedmåten å legge inn kort på er en YAML-fil:
+Kortene ligger i `kort.yaml` i repoet og bygges inn i Worker-en:
 
 ```yaml
-fra: 1950
-til: 2026
-
 hendelser:
   - 1969: Månelandingen
-  - 1989: Berlinmuren faller
 
 musikk:
   - 1985: Take On Me – a-ha
     lenke: https://example.com/sang
-
-annet:
-  - 1981: Den første IBM PC-en
 ```
 
-- `fra`, `til`, `lenke` og alle kategoriene er valgfrie. Uten `fra` og `til` gjelder 1950 til inneværende år.
-- Teksten kan lastes opp som fil eller limes inn på kortstokksiden.
-- Siden viser antall kort per kategori før lagring. Feil vises med linjenummer og forklaring, og da lagres ingenting.
-- En ny fil erstatter hele kortstokken etter bekreftelse. Filen er dermed fasiten, og samme fil kan endres og lastes opp på nytt.
-- Kortstokken kan lastes ned som YAML. Kommentarer beholdes til et enkeltkort eller perioden endres i skjemaet.
-- Et enkelt skjema kan legge til, endre og slette ett kort, for raske endringer på mobil.
-
-Fra- og til-år lagres sammen med kortstokken. Kort utenfor perioden beholdes, men merkes og blir ikke med i spillet.
+- Nye kort legges til i filen og publiseres med en push til `main`.
+- Filen sjekkes ved bygging. Feil vises med linjenummer og stopper publiseringen.
+- Innholdet sendes aldri til nettleseren før et kort er trukket. Oppsettssiden får bare årstallene, så den kan vise hvor mange kort perioden har.
+- Spillederen velger fra- og til-år når økten settes opp. Bare kort i perioden blir med.
+- Spillederen kan legge til egne kort på siden. Det er valgfritt. De lagres på enheten og sendes med når økten starter.
 
 ## Spillets gang
 
-1. Spillederen åpner kortstokken, velger antall kort for seier (standard 10) og starter en økt. Skjermen viser en kode på fire bokstaver.
+1. Spillederen velger periode og antall kort for seier (standard 10) og starter en økt. Skjermen viser en kode på fire bokstaver.
 2. Spillere eller lag blir med med kode og navn. Navn må være unike i økten. Et lag deler én mobil. Det er plass til 20 spillere eller lag.
 3. Spillederen starter spillet. Ingen nye kan bli med etter det. Kortene stokkes, og alle får ett startkort med synlig årstall.
 4. Den som har tur, får et kort uten årstall, velger plass i sin egen tidslinje og låser svaret. Alle ser kortet, tidslinjen og den låste plasseringen.
@@ -78,10 +59,10 @@ Spillederen spiller ikke selv, men kan hoppe over en tur eller fjerne en spiller
 
 ## Skjermer
 
-Alt utformes for mobil i stående format, med store trykkflater og norsk tekst. Kortstokken skal også fungere på PC.
+Alt utformes for mobil i stående format, med store trykkflater og norsk tekst. Oppsettet skal også fungere på PC.
 
-- **Forside:** bli med med kode, eller lag/åpne kortstokk.
-- **Kortstokk:** kortliste sortert på år, YAML inn og ut, skjema for enkeltkort, periode og start økt.
+- **Forside:** bli med med kode, eller start en ny økt.
+- **Ny økt:** periode, antall kort for seier, antall kort i perioden og egne kort.
 - **Venterom:** kode og deltakere.
 - **Spill:** kortet øverst, tidslinjen loddrett under. Den som har tur, trykker på et mellomrom og så **Lås svar**. Andre ser det samme uten knapper. Spillederen ser i tillegg lenken og sine egne knapper.
 - **Resultat:** vinner og alle tidslinjene.
@@ -91,7 +72,6 @@ Alt utformes for mobil i stående format, med store trykkflater og norsk tekst. 
 Svelte, Vite og TypeScript på Cloudflare Workers, som i `stfu`. Worker-en heter `tidslinje`.
 
 - Én Durable Object per økt eier tilstanden og reglene. Klientene kobler til med WebSocket, sender handlinger og får tilbake tilstanden tilpasset sin rolle.
-- Én Durable Object per kortstokk lagrer kortene.
 - Serveren kontrollerer rolle, tur og alle inndata.
 - Året på et uavslørt kort sendes aldri til spillerne, og lenken sendes aldri til dem.
 - Hver deltaker får en hemmelig nøkkel som lagres i nettleseren. Mobilen kobler seg til igjen med den etter skjermlås, omlasting eller nettbrudd.
@@ -105,7 +85,7 @@ Svelte, Vite og TypeScript på Cloudflare Workers, som i `stfu`. Worker-en heter
 
 ## Kontroll
 
-- Automatiske tester av YAML-lesingen: gyldig fil, manglende felt, ugyldig år, ukjent kategori og feil linje.
-- Automatiske tester av reglene: plassering, like år, siste runde, tom kortstokk og fjernet spiller.
+- Automatiske tester av YAML-lesingen: `kort.yaml` selv, manglende felt, ugyldig år, ukjent kategori og feil linje.
+- Automatiske tester av reglene: plassering, like år, siste runde, for få kort og fjernet spiller.
 - Test av at tilstanden til spillerne ikke inneholder uavslørte år eller lenker.
 - Gjennomspilling i nettleser med én spilleder og to spillere i mobilstørrelse, inkludert gjenoppkobling.

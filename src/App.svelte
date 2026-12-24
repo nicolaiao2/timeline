@@ -1,11 +1,11 @@
 <script lang="ts">
-  import Deck from './components/Deck.svelte';
+  import NewRoom from './components/NewRoom.svelte';
   import Home from './components/Home.svelte';
   import Room from './components/Room.svelte';
   import { seat } from './lib/api';
 
   let hash = $state(location.hash);
-  const [page, id] = $derived(hash.replace(/^#\/?/, '').split('/'));
+  const page = $derived(hash.replace(/^#\/?/, ''));
   const mySeat = $derived(page === 'spill' ? seat.get() : null);
 
   // Joining navigates to this address, which only works when the page is not already there.
@@ -20,8 +20,8 @@
 <svelte:window onhashchange={() => { hash = location.hash; scrollTo(0, 0); }} />
 
 <main>
-  {#if page === 'kort' && id}
-    {#key id}<Deck {id} />{/key}
+  {#if page === 'ny'}
+    <NewRoom />
   {:else if mySeat}
     {#key mySeat.key}<Room seat={mySeat} />{/key}
   {:else}

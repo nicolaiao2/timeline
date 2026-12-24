@@ -2,6 +2,8 @@
 
 > **For agentic workers:** Implement task by task with superpowers:executing-plans.
 
+> The deck format, `DeckStore` and the deck page below were replaced by `kort.yaml` and a session setup page. The spec describes the current design.
+
 **Goal:** A mobile web game where a host runs a session and players place cards on their own timeline.
 
 **Architecture:** Pure rules and YAML parsing in `shared/`, used by both sides. A Worker routes `/api/*` to two Durable Object classes: `DeckStore` (one per deck) and `Room` (one per session, hibernating WebSockets). A Svelte client renders the role-specific view that `Room` sends.

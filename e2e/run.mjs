@@ -1,10 +1,11 @@
 // Plays a whole game in Chrome against a local Worker and saves screenshots in e2e/out/.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { parseCards } from '../shared/cards.ts';
 
 const OUT = new URL('./out/', import.meta.url).pathname;
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -20,8 +21,13 @@ let log = '';
 server.stdout.on('data', (d) => (log += d));
 server.stderr.on('data', (d) => (log += d));
 
-const YEARS = { Månelandingen: 1969, 'Berlinmuren faller': 1989, 'OL på Lillehammer': 1994, 'Take On Me – a-ha': 1985, 'Den første IBM PC-en': 1981, 'Star Wars: Et nytt håp': 1977, 'Euroen tas i bruk som kontanter i tolv land': 2002, 'Beatles gir ut sin første plate': 1962 };
-const yaml = `fra: 1950\nhendelser:\n${Object.entries(YEARS).map(([t, y]) => `  - ${y}: '${t}'\n    lenke: https://example.com/hemmelig`).join('\n')}\n  - 1901: For gammel\n`;
+// The game uses the real kort.yaml. These cards are added in the browser and carry a link.
+const parsed = parseCards(readFileSync(new URL('../kort.yaml', import.meta.url), 'utf8')).cards;
+const OWN = { 'Mormor og morfar gifter seg': 1964, 'Hytta blir ferdig': 1988 };
+const YEARS = { ...Object.fromEntries(parsed.map((c) => [c.title, c.year])), ...OWN };
+const FROM = 1960;
+const TO = 2000;
+const expected = Object.values(YEARS).filter((y) => y >= FROM && y <= TO).length;
 
 let browser;
 try {
@@ -54,37 +60,25 @@ try {
 
   const host = await phone();
   await shot(host, 'home');
-  await button(host, 'Lag ny kortstokk').click();
-  const editor = host.getByLabel('Kortstokken som tekst');
-  await editor.fill('hendelser:\n  - 1977: Star Wars: Et nytt håp');
-  await host.getByText('Linje 2:').waitFor();
-  assert(await button(host, 'Lagre teksten').isDisabled());
-  await shot(host, 'deck-error');
-  await editor.fill(yaml);
-  await host.getByRole('link', { name: 'Til forsiden' }).click();
-  await host.getByRole('link', { name: 'Åpne kortstokken' }).click();
-  await host.getByText('ikke lagret i kortstokken').waitFor();
-  await button(host, 'Lagre teksten').click();
-  await host.getByText('8 kort er med').waitFor();
-  await host.getByText('Utenfor perioden').waitFor();
-
-  // A second device with the secret link. The host then saves from an outdated page.
-  const pc = await phone([1280, 800]);
-  await pc.goto(host.url());
-  await pc.getByLabel('År', { exact: true }).fill('2010');
-  await pc.getByLabel('Tittel').fill('Lagt til fra PC');
-  await button(pc, 'Legg til').click();
-  await pc.getByText('9 kort er med').waitFor();
-  await shot(pc, 'deck-pc');
-  await host.getByLabel('År', { exact: true }).fill('2011');
-  await host.getByLabel('Tittel').fill('Foreldet');
-  await button(host, 'Legg til').click();
-  await host.getByText('endret et annet sted').waitFor();
-  await host.reload();
-  await button(host, 'Endre Lagt til fra PC').click();
+  await host.getByRole('link', { name: 'Start en ny økt' }).click();
+  await host.getByText(`${parsed.length} kort`).waitFor();
+  await shot(host, 'new');
+  await host.getByText('Legg til egne kort').click();
+  for (const [title, year] of [...Object.entries(OWN), ['Feil kort', 1970]]) {
+    await host.getByLabel('År', { exact: true }).fill(String(year));
+    await host.getByLabel('Tittel').fill(title);
+    await host.getByLabel('Lenke').fill('https://example.com/hemmelig');
+    await button(host, 'Legg til').click();
+    await button(host, `Endre ${title}`).waitFor();
+  }
+  await button(host, 'Endre Feil kort').click();
   await button(host, 'Slett').click();
-  await host.getByText('8 kort er med').waitFor();
-  await host.screenshot({ path: `${OUT}deck.png`, fullPage: true });
+  await host.reload();
+  await button(host, 'Endre Hytta blir ferdig').waitFor();
+  await host.getByLabel('Fra år').fill(String(FROM));
+  await host.getByLabel('Til år').fill(String(TO));
+  await host.getByText(`${expected} kort`).waitFor();
+  await host.screenshot({ path: `${OUT}new-own-cards.png`, fullPage: true });
 
   await host.getByLabel('Kort for å vinne').fill('3');
   await button(host, 'Start økt').click();
@@ -120,9 +114,10 @@ try {
     const other = Object.values(players).find((p) => p !== me);
     await me.getByText('Din tur').waitFor();
     const title = await me.locator('.now h1').textContent();
+    assert(YEARS[title] >= FROM && YEARS[title] <= TO, `${title} is outside the period`);
     const placed = (await me.locator('li .year').allTextContents()).filter(Boolean).map(Number);
     let slot = placed.filter((y) => y < YEARS[title]).length;
-    const miss = turns === 1;
+    const miss = turns === 1 && placed.some((y) => y !== YEARS[title]);
     if (miss) slot = slot === 0 ? placed.length : 0;
     assert.equal(await other.getByRole('button', { name: /^Legg / }).count(), 0);
     if (turns === 0) {
@@ -161,6 +156,9 @@ try {
     for (const v of views) if (v.card && v.step !== 'revealed') assert.equal(v.card.year, undefined);
     assert(!page.frames_.some((f) => f.includes('hemmelig')), 'the link reached a player');
   }
+  const served = await Promise.all((await host.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name)))
+    .filter((name) => name.endsWith('.js')).map((name) => fetch(name).then((r) => r.text())));
+  assert(served.length && !served.some((js) => js.includes('Bohemian Rhapsody')), 'the answers are in the public files');
   for (const page of pages) assert.deepEqual(page.errors, []);
   console.log(`OK: ${turns} turns played`);
 } catch (e) {

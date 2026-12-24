@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import type { Card } from './deck';
+import type { Card } from './cards';
 import { currentId, join, lock, newGame, next, remove, reveal, skip, start, viewFor, type Game } from './game';
 
 const card = (year: number, title = `K${year}`): Card => ({ title, year, category: 'musikk', link: `https://hemmelig.no/${year}` });
