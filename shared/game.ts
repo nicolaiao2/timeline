@@ -8,6 +8,9 @@ export interface Game {
   code: string;
   hostKey: string;
   goal: number;
+  /** The period the cards come from. Missing in sessions stored before it was added. */
+  from?: number;
+  to?: number;
   phase: 'lobby' | 'playing' | 'finished';
   players: Player[];
   /** Cards not drawn yet, last one first. */
@@ -27,6 +30,8 @@ export interface PublicCard { title: string; category: Category; year?: number; 
 export interface View {
   code: string;
   goal: number;
+  from?: number;
+  to?: number;
   phase: Game['phase'];
   /** 'host' or the player's own id. */
   me: string;
@@ -47,9 +52,9 @@ function rule(ok: boolean, message: string): asserts ok {
 
 export const currentId = (g: Game): string | null => (g.phase === 'playing' ? g.queue[0] ?? null : null);
 
-export function newGame(code: string, hostKey: string, goal: number, deck: Card[]): Game {
+export function newGame(code: string, hostKey: string, goal: number, deck: Card[], from?: number, to?: number): Game {
   return {
-    code, hostKey, goal, deck, phase: 'lobby', players: [], queue: [], turn: 0,
+    code, hostKey, goal, from, to, deck, phase: 'lobby', players: [], queue: [], turn: 0,
     card: null, step: 'placing', slot: null, correct: null, winners: [],
   };
 }
@@ -158,7 +163,7 @@ export function viewFor(g: Game, viewer: string, connected: Set<string>): View {
     if (viewer === 'host' && g.card.link) card.link = g.card.link;
   }
   return {
-    code: g.code, goal: g.goal, phase: g.phase, me: viewer,
+    code: g.code, goal: g.goal, from: g.from, to: g.to, phase: g.phase, me: viewer,
     players: g.players.map((p) => ({ id: p.id, name: p.name, connected: connected.has(p.id), timeline: p.timeline.map(open) })),
     currentId: currentId(g), turn: g.turn, card, step: g.step, slot: g.slot, correct: g.correct,
     cardsLeft: g.deck.length, winners: g.winners,

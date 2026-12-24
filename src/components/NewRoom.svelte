@@ -126,17 +126,21 @@
 </div>
 
 <style>
-  summary { min-height: 3rem; display: list-item; align-content: center; font-weight: 600; cursor: pointer; }
-  .short { flex: 0 0 5.5rem; }
+  details { border-top: 6px solid transparent; border-image: url(/pencil/rule.svg) 6 0 0 / 6px 0 0 round; padding-top: .5rem; }
+  summary { min-height: 3rem; display: list-item; align-content: center; font: 400 1.25rem/1.4 var(--hand); cursor: pointer; }
+  .short { flex: 0 0 6rem; }
   .long { flex: 1 1 11rem; }
   fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
-  .choice { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-weight: 400; }
-  .choice input { width: 1.25rem; height: 1.25rem; accent-color: var(--musikk); }
+  .choice { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; font: 400 1.0625rem/1.4 var(--body); cursor: pointer; }
+  .choice input { appearance: none; display: grid; width: 1.375rem; height: 1.375rem; margin: 0; border: 2px solid var(--graphite); border-radius: 52% 48% 45% 55% / 48% 55% 45% 52%; background: var(--sheet); }
+  .choice input::before { content: ''; margin: 3px; border-radius: inherit; background: var(--cobalt); transform: scale(0); transition: transform .2s var(--snap); }
+  .choice input:checked::before { transform: scale(1); }
   ul { list-style: none; margin: 0; padding: 0; }
-  li + li { border-top: 1px solid #3a7663; }
-  li button { width: 100%; min-height: 3.25rem; padding: .5rem 0; display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto; gap: .625rem; align-items: center; text-align: left; border: 0; background: none; }
-  li b { font: 700 1.5rem/1 var(--display); color: var(--tape); }
+  li + li { background: url(/pencil/rule.svg) repeat-x; }
+  li button { width: 100%; min-height: 3.5rem; padding: .625rem 0; display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; gap: .625rem; align-items: center; text-align: left; border: 0; background: none; }
+  li button:hover span { text-decoration: underline; text-decoration-color: var(--lead); text-underline-offset: 4px; }
+  li b { font: 400 1.375rem/1 var(--hand); }
   li span { overflow-wrap: anywhere; }
-  li small { color: var(--soft); }
+  li small { color: var(--graphite); }
   li span small { display: block; }
 </style>

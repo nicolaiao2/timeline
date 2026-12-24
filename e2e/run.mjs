@@ -57,6 +57,10 @@ try {
     await page.screenshot({ path: `${OUT}${name}.png`, animations: 'disabled' });
   };
   const button = (page, name) => page.getByRole('button', { name });
+  const middle = async (locator) => {
+    const box = await locator.boundingBox();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
 
   const host = await phone();
   await shot(host, 'home');
@@ -130,8 +134,35 @@ try {
       await me.reload();
       await me.getByText('Din tur').waitFor();
     }
-    await me.getByRole('button', { name: /^Legg / }).nth(slot).click();
-    if (turns === 0) await shot(me, 'picked');
+    assert.deepEqual(await me.locator('.span b').allTextContents(), [String(FROM), String(TO)]);
+    const gap = me.getByRole('button', { name: /^Legg / }).nth(slot);
+    const goal = (await gap.getAttribute('aria-label')).replace('Legg ', '');
+    const where = me.locator('.where', { hasText: new RegExp(`^\\s*${goal}\\s*$`, 'i') });
+    if (turns === 0) {
+      await gap.click();
+      await where.waitFor();
+      await shot(me, 'picked');
+      // The arrow keys move the card away and back.
+      const [there, back] = slot === 0 ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
+      await me.keyboard.press(there);
+      await where.waitFor({ state: 'hidden' });
+      await me.keyboard.press(back);
+    } else {
+      const held = me.locator('.held button');
+      await held.click({ trial: true });
+      const [x, y] = await middle(held);
+      const [goalX, goalY] = await middle(gap);
+      await me.mouse.move(x, y);
+      await me.mouse.down();
+      await me.mouse.move(goalX, y + 20, { steps: 12 });
+      await me.locator('.ghost').waitFor();
+      await where.waitFor();
+      if (turns === 1) await shot(me, 'dragging');
+      await me.mouse.move(goalX, goalY, { steps: 6 });
+      await me.mouse.up();
+      await me.locator('.ghost').waitFor({ state: 'detached' });
+    }
+    await where.waitFor();
     await button(me, 'Lås svar').click();
     await button(host, 'Avslør').waitFor();
     if (turns === 0) await shot(host, 'host-locked');

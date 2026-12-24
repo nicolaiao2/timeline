@@ -6,7 +6,7 @@ Et familiespill for mobilen. Spillederen viser hendelser og musikk, og spillerne
 
 1. Spillederen trykker **Start en ny økt**, velger periode og hvor mange kort som skal til for å vinne, og starter.
 2. De andre åpner siden og blir med med koden på fire bokstaver og et navn. Et lag deler én mobil.
-3. Alle får ett startkort. Den som har tur, velger hvor det nye kortet passer, og låser svaret.
+3. Alle får ett startkort. Den som har tur, drar det nye kortet dit det passer på tidslinjen, og låser svaret.
 4. Spillederen avslører årstallet. Riktig kort blir stående, feil kort går ut.
 5. Når noen har nok kort, spilles runden ferdig. Alle som har nådd målet da, vinner.
 

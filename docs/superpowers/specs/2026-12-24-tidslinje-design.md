@@ -64,7 +64,7 @@ Alt utformes for mobil i stående format, med store trykkflater og norsk tekst. 
 - **Forside:** bli med med kode, eller start en ny økt.
 - **Ny økt:** periode, antall kort for seier, antall kort i perioden og egne kort.
 - **Venterom:** kode og deltakere.
-- **Spill:** kortet øverst, tidslinjen loddrett under. Den som har tur, trykker på et mellomrom og så **Lås svar**. Andre ser det samme uten knapper. Spillederen ser i tillegg lenken og sine egne knapper.
+- **Spill:** kortet øverst, tidslinjen sidelengs under. Den som har tur, drar kortet dit det passer, eller trykker på et pluss, og så **Lås svar**. En indikator viser alltid start- og sluttåret for økten. Andre ser det samme uten knapper. Spillederen ser i tillegg lenken og sine egne knapper.
 - **Resultat:** vinner og alle tidslinjene.
 
 ## Teknisk

@@ -29,10 +29,10 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Returns the host key, or null when the code is taken. */
-  async create(code: string, goal: number, cards: Card[]): Promise<string | null> {
+  async create(code: string, goal: number, cards: Card[], from: number, to: number): Promise<string | null> {
     if (this.game) return null;
     const key = secret();
-    this.game = game.newGame(code, key, goal, cards);
+    this.game = game.newGame(code, key, goal, cards, from, to);
     await this.changed();
     return key;
   }
@@ -173,7 +173,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
       if (cards.length < 2) return fail('Perioden må ha minst to kort.', 400);
       for (let attempt = 0; attempt < 10; attempt++) {
         const code = newCode();
-        const key = await room(code).create(code, goal, cards);
+        const key = await room(code).create(code, goal, cards, from, to);
         if (key) return json({ code, key });
       }
       return fail('Fant ingen ledig kode. Prøv igjen.', 503);
