@@ -1,4 +1,5 @@
 import type { Card, Category } from './cards';
+import { MAX_ANSWER } from './questions';
 
 export const MAX_PLAYERS = 20;
 export const MAX_POINTS = 1000;
@@ -6,9 +7,16 @@ export const MAX_POINTS = 1000;
 export const FADE_MS = 30_000;
 export class RuleError extends Error {}
 
+/**
+ * `tidslinje`: place cards on a shared line, most points win.
+ * `tusen`: guess a number from 0 to 1000. The distance to the answer is the points, and fewest win.
+ */
+export type Mode = 'tidslinje' | 'tusen';
+/** In `tusen`, `slot` is the guess. */
 export interface Answer { slot: number; points: number }
 export interface Player { id: string; key: string; name: string; score: number; answer: Answer | null }
 export interface Game {
+  mode: Mode;
   code: string;
   hostKey: string;
   rounds: number;
@@ -18,7 +26,7 @@ export interface Game {
   players: Player[];
   /** The line everyone shares, sorted by year. */
   timeline: Card[];
-  /** Cards not shown yet, last one first. */
+  /** Cards not shown yet, last one first. In `tusen`, a card is a question and `year` is its answer. */
   deck: Card[];
   /** 0 until the first card is shown. */
   round: number;
@@ -41,8 +49,11 @@ export interface PublicPlayer {
   locked: boolean;
   /** What the last revealed round gave. */
   points: number;
+  /** The guess in the last revealed round. Only in `tusen`. */
+  guess: number | null;
 }
 export interface View {
+  mode: Mode;
   code: string;
   rounds: number;
   from: number;
@@ -57,7 +68,7 @@ export interface View {
   /** The card the host is about to show. Only the host gets it. */
   next: PublicCard | null;
   step: Game['step'];
-  /** Where the viewer placed the card. */
+  /** Where the viewer placed the card, or what the viewer guessed. */
   slot: number | null;
   placed: number | null;
   /** Milliseconds since the card was shown. */
@@ -69,9 +80,9 @@ function rule(ok: boolean, message: string): asserts ok {
   if (!ok) throw new RuleError(message);
 }
 
-export function newGame(code: string, hostKey: string, rounds: number, deck: Card[], from: number, to: number): Game {
+export function newGame(code: string, hostKey: string, rounds: number, deck: Card[], from: number, to: number, mode: Mode = 'tidslinje'): Game {
   return {
-    code, hostKey, rounds, from, to, deck, phase: 'lobby', players: [], timeline: [], round: 0,
+    mode, code, hostKey, rounds, from, to, deck, phase: 'lobby', players: [], timeline: [], round: 0,
     card: null, step: 'waiting', shownAt: 0, placed: null, winners: [],
   };
 }
@@ -97,9 +108,10 @@ export function shuffled<T>(list: T[]): T[] {
 export function start(g: Game, shuffle: <T>(list: T[]) => T[] = shuffled) {
   rule(g.phase === 'lobby', 'Spillet har allerede startet.');
   rule(g.players.length > 0, 'Vent til noen har blitt med.');
-  rule(g.deck.length > g.rounds, `Dere trenger minst ${g.rounds + 1} kort, men det er bare ${g.deck.length} i perioden.`);
+  if (g.mode === 'tusen') rule(g.deck.length >= g.rounds, `Det finnes bare ${g.deck.length} spørsmål.`);
+  else rule(g.deck.length > g.rounds, `Dere trenger minst ${g.rounds + 1} kort, men det er bare ${g.deck.length} i perioden.`);
   g.deck = shuffle(g.deck).reverse();
-  g.timeline = [g.deck.pop()!];
+  if (g.mode !== 'tusen') g.timeline = [g.deck.pop()!];
   g.phase = 'playing';
 }
 
@@ -120,20 +132,29 @@ export function lock(g: Game, playerId: string, slot: number, now: number) {
   rule(g.phase === 'playing' && g.step === 'placing', 'Runden er ferdig.');
   const player = g.players.find((p) => p.id === playerId);
   rule(!!player && !player.answer, 'Svaret er allerede låst.');
-  rule(Number.isInteger(slot) && slot >= 0 && slot <= g.timeline.length, 'Ugyldig plass.');
-  const { year } = g.card!;
-  const correct = (g.timeline[slot - 1]?.year ?? -Infinity) <= year && year <= (g.timeline[slot]?.year ?? Infinity);
-  player.answer = { slot, points: correct ? pointsAfter(now - g.shownAt) : 0 };
+  rule(Number.isInteger(slot) && slot >= 0 && slot <= (g.mode === 'tusen' ? MAX_ANSWER : g.timeline.length), 'Ugyldig svar.');
+  player.answer = { slot, points: g.mode === 'tusen' ? Math.abs(slot - g.card!.year) : placingPoints(g, slot, now) };
   revealWhenAllLocked(g);
 }
 
-/** Ends the round. Players without an answer get nothing. */
+function placingPoints(g: Game, slot: number, now: number): number {
+  const { year } = g.card!;
+  const correct = (g.timeline[slot - 1]?.year ?? -Infinity) <= year && year <= (g.timeline[slot]?.year ?? Infinity);
+  return correct ? pointsAfter(now - g.shownAt) : 0;
+}
+
+/** Players without an answer get the worst score of the mode. */
+const roundPoints = (g: Game, p: Player) => p.answer?.points ?? (g.mode === 'tusen' ? MAX_ANSWER : 0);
+
+/** Ends the round. */
 export function reveal(g: Game) {
   rule(g.phase === 'playing' && g.step === 'placing', 'Runden er allerede ferdig.');
   const card = g.card!;
-  for (const p of g.players) p.score += p.answer?.points ?? 0;
-  g.placed = g.timeline.filter((c) => c.year <= card.year).length;
-  g.timeline.splice(g.placed, 0, card);
+  for (const p of g.players) p.score += roundPoints(g, p);
+  if (g.mode !== 'tusen') {
+    g.placed = g.timeline.filter((c) => c.year <= card.year).length;
+    g.timeline.splice(g.placed, 0, card);
+  }
   g.step = 'revealed';
   if (g.round >= g.rounds) finish(g);
 }
@@ -151,8 +172,9 @@ function revealWhenAllLocked(g: Game) {
 }
 
 function finish(g: Game) {
-  const most = Math.max(...g.players.map((p) => p.score));
-  g.winners = most > 0 ? g.players.filter((p) => p.score === most).map((p) => p.id) : [];
+  const scores = g.players.map((p) => p.score);
+  const best = g.mode === 'tusen' ? Math.min(...scores) : Math.max(...scores);
+  g.winners = g.mode === 'tusen' || best > 0 ? g.players.filter((p) => p.score === best).map((p) => p.id) : [];
   g.phase = 'finished';
 }
 
@@ -163,10 +185,11 @@ export function viewFor(g: Game, viewer: string, connected: Set<string>, now: nu
   const revealed = g.step === 'revealed';
   const next = g.deck.at(-1);
   return {
-    code: g.code, rounds: g.rounds, from: g.from, to: g.to, phase: g.phase, me: viewer,
+    mode: g.mode, code: g.code, rounds: g.rounds, from: g.from, to: g.to, phase: g.phase, me: viewer,
     players: g.players.map((p) => ({
       id: p.id, name: p.name, connected: connected.has(p.id), score: p.score,
-      locked: !!p.answer, points: revealed ? p.answer?.points ?? 0 : 0,
+      locked: !!p.answer, points: revealed ? roundPoints(g, p) : 0,
+      guess: revealed && g.mode === 'tusen' ? p.answer?.slot ?? null : null,
     })),
     timeline: g.timeline.map(open), round: g.round,
     card: g.card && (revealed ? { ...hidden(g.card), year: g.card.year } : hidden(g.card)),

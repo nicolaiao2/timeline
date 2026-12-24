@@ -17,6 +17,8 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 /** The year of every card in `kort.yaml`. */
 export const loadYears = () => call<number[]>('GET', 'years');
+/** How many questions `sporsmal.yaml` has. */
+export const loadQuestionCount = () => call<number>('GET', 'questions');
 export const createRoom = (room: NewRoom) => call<Seat>('POST', 'room', room);
 export const joinRoom = (code: string, name: string) => call<Seat>('POST', `room/${encodeURIComponent(code)}/join`, { name });
 

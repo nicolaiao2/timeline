@@ -2,6 +2,7 @@
   import Christmas from './components/Christmas.svelte';
   import NewRoom from './components/NewRoom.svelte';
   import Home from './components/Home.svelte';
+  import NewTusen from './components/NewTusen.svelte';
   import Room from './components/Room.svelte';
   import { seat } from './lib/api';
 
@@ -24,6 +25,8 @@
 <main>
   {#if page === 'ny'}
     <NewRoom />
+  {:else if page === 'ny/tusen'}
+    <NewTusen />
   {:else if mySeat}
     {#key mySeat.key}<Room seat={mySeat} />{/key}
   {:else}

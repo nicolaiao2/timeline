@@ -59,6 +59,15 @@ Riktig svar gir 1000 poeng, som synker jevnt til 500 over 30 sekunder. Deretter 
 
 Spillederen kan avslutte en runde uten dem som mangler, eller fjerne en spiller. Uten det ville en død mobil stoppet spillet.
 
+## Spillmodus 0–1000
+
+En egen modus med egne spørsmål fra `sporsmal.yaml`. Økt, kode, spilleder, runder og scoreboard er som i Tidslinje.
+
+- Alle får samme spørsmål. Svaret er et helt tall fra 0 til 1000, og spilleren skriver det eller bruker skyveknappen.
+- Avstanden til fasiten gir poeng. Tiden teller ikke, og manglende svar gir 1000.
+- Etter hver runde vises fasiten og alles svar, nærmest først. Fasiten og andres svar sendes ikke før det.
+- Lavest poengsum vinner. Lik poengsum gir delt seier.
+
 ## Skjermer
 
 Alt utformes for mobil i stående format, med store trykkflater og norsk tekst. Oppsettet skal også fungere på PC.

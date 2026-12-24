@@ -151,3 +151,55 @@ test('nobody receives a hidden year, and players never see links, keys, the next
   expect(JSON.stringify(view('b'))).not.toMatch(/hemmelig|key-|K1970/);
   expect(view('host').next).toEqual({ title: 'K1970', category: 'musikk', link: 'https://hemmelig.no/1970' });
 });
+
+/** Questions with these answers, in this order, in a started game. */
+function tusen(answers: number[], rounds = answers.length) {
+  g = newGame('BCDF', 'host', rounds, answers.map((y) => card(y)), 0, 1000, 'tusen');
+  join(g, 'a', 'key-a', 'Anna');
+  join(g, 'b', 'key-b', 'Bo');
+  start(g, noShuffle);
+  show(g, 0);
+}
+
+test('tusen: the distance is the points, time does not count, and the lowest score wins', () => {
+  tusen([200, 0]);
+  lock(g, 'a', 230, 0);
+  lock(g, 'b', 100, 60_000);
+  expect(scores()).toEqual([30, 100]);
+  expect(g.timeline).toEqual([]);
+  show(g, 0);
+  lock(g, 'a', 1000, 0);
+  lock(g, 'b', 0, 0);
+  expect(scores()).toEqual([1030, 100]);
+  expect([g.phase, g.winners]).toEqual(['finished', ['b']]);
+});
+
+test('tusen: a missing answer costs 1000, and equal scores share the win', () => {
+  tusen([500, 500]);
+  lock(g, 'a', 500, 0);
+  reveal(g);
+  expect(scores()).toEqual([0, 1000]);
+  expect(viewFor(g, 'b', new Set(), 0).players.map((p) => [p.guess, p.points])).toEqual([[500, 0], [null, 1000]]);
+  tusen([500]);
+  lock(g, 'a', 490, 0);
+  lock(g, 'b', 510, 0);
+  expect(g.winners).toEqual(['a', 'b']);
+});
+
+test('tusen: guesses are whole numbers from 0 to 1000, and enough questions are needed', () => {
+  tusen([500]);
+  for (const bad of [-1, 1001, 1.5, NaN, '5' as unknown as number]) expect(() => lock(g, 'a', bad, 0)).toThrow();
+  expect(() => tusen([500], 2)).toThrow();
+});
+
+test('tusen: the answer and the guesses of others stay hidden until the reveal', () => {
+  tusen([777]);
+  lock(g, 'a', 123, 0);
+  for (const who of ['b', 'host']) {
+    const { card: shown, players, slot } = viewFor(g, who, new Set(), 0);
+    expect(shown).not.toHaveProperty('year');
+    expect(slot).toBeNull();
+    expect(players[0]).toMatchObject({ locked: true, guess: null, points: 0 });
+  }
+  expect(viewFor(g, 'a', new Set(), 0).slot).toBe(123);
+});

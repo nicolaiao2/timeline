@@ -5,6 +5,7 @@ import type { View } from './game';
 export type ClientMessage =
   | { type: 'hello'; key: string }
   | { type: 'start' }
+  /** `slot` is the guess in `tusen`. */
   | { type: 'lock'; round: number; slot: number }
   | { type: 'show' | 'reveal'; round: number }
   | { type: 'remove'; id: string };
@@ -16,5 +17,7 @@ export type ServerMessage =
   | { type: 'gone' };
 
 /** `extra` holds cards the host added in the browser. */
-export interface NewRoom { from: number; to: number; rounds: number; extra: Card[] }
+export type NewRoom =
+  | { mode: 'tidslinje'; from: number; to: number; rounds: number; extra: Card[] }
+  | { mode: 'tusen'; rounds: number };
 export interface Seat { code: string; key: string }

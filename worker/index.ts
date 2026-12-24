@@ -1,7 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import kort from '../kort.yaml';
+import sporsmal from '../sporsmal.yaml';
 import { checkCard, MAX_EXTRA, parseCards, type Card } from '../shared/cards';
 import * as game from '../shared/game';
+import { MAX_ANSWER, parseQuestions } from '../shared/questions';
 import type { ClientMessage, ServerMessage } from '../shared/protocol';
 
 interface Env {
@@ -11,6 +13,7 @@ interface Env {
 const DAY = 24 * 60 * 60 * 1000;
 const MAX_BODY = 500_000;
 const CARDS = parseCards(kort).cards;
+const QUESTIONS = parseQuestions(sporsmal);
 /** No vowels, so a code never spells a word. */
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
 
@@ -31,10 +34,10 @@ export class Room extends DurableObject<Env> {
   }
 
   /** Returns the host key, or null when the code is taken. */
-  async create(code: string, rounds: number, cards: Card[], from: number, to: number): Promise<string | null> {
+  async create(code: string, rounds: number, cards: Card[], from: number, to: number, mode: game.Mode): Promise<string | null> {
     if (this.game) return null;
     const key = secret();
-    this.game = game.newGame(code, key, rounds, cards, from, to);
+    this.game = game.newGame(code, key, rounds, cards, from, to, mode);
     await this.changed();
     return key;
   }
@@ -156,6 +159,15 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const route = `${request.method} ${kind}${id ? '/:id' : ''}${action ? `/${action}` : ''}`;
   const room = (code: string) => env.ROOMS.get(env.ROOMS.idFromName(code.toUpperCase()));
 
+  async function open(rounds: number, cards: Card[], from: number, to: number, mode: game.Mode) {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const code = newCode();
+      const key = await room(code).create(code, rounds, cards, from, to, mode);
+      if (key) return json({ code, key });
+    }
+    return fail('Fant ingen ledig kode. Prøv igjen.', 503);
+  }
+
   if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY) return fail('For mange kort.', 413);
   const body = request.method === 'GET' ? {} : ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
@@ -163,9 +175,15 @@ async function handle(request: Request, env: Env): Promise<Response> {
     // Years alone let the host see how many cards a period has without giving any answers away.
     case 'GET years':
       return json(CARDS.map((c) => c.year));
+    case 'GET questions':
+      return json(QUESTIONS.length);
     case 'POST room': {
-      const { from, to, rounds, extra } = body;
+      const { mode, from, to, rounds, extra } = body;
       const whole = (n: unknown, min: number, max: number): n is number => Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
+      if (mode === 'tusen') {
+        if (!whole(rounds, 1, QUESTIONS.length)) return fail(`Antall runder må være mellom 1 og ${QUESTIONS.length}.`, 400);
+        return open(rounds, QUESTIONS, 0, MAX_ANSWER, mode);
+      }
       if (!whole(from, 1, 9999) || !whole(to, 1, 9999) || from > to) return fail('Fra-året kan ikke være senere enn til-året.', 400);
       if (!whole(rounds, 1, 100)) return fail('Antall runder må være mellom 1 og 100.', 400);
       if (!Array.isArray(extra) || extra.length > MAX_EXTRA) return fail(`Du kan legge til høyst ${MAX_EXTRA} egne kort.`, 400);
@@ -174,12 +192,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
       if (problem) return fail(problem, 400);
       const cards = [...CARDS, ...(own as Card[])].filter((c) => c.year >= from && c.year <= to);
       if (cards.length <= rounds) return fail(`${rounds} runder krever minst ${rounds + 1} kort, men perioden har ${cards.length}.`, 400);
-      for (let attempt = 0; attempt < 10; attempt++) {
-        const code = newCode();
-        const key = await room(code).create(code, rounds, cards, from, to);
-        if (key) return json({ code, key });
-      }
-      return fail('Fant ingen ledig kode. Prøv igjen.', 503);
+      return open(rounds, cards, from, to, 'tidslinje');
     }
     case 'POST room/:id/join': {
       const result = await room(id).join(String(body.name ?? ''));

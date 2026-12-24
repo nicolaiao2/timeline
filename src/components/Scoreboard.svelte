@@ -4,7 +4,8 @@
   import { prefersReducedMotion, Tween } from 'svelte/motion';
   import type { PublicPlayer } from '../../shared/game';
 
-  let { players, me }: { players: PublicPlayer[]; me: string } = $props();
+  /** `lowest` puts the lowest score on top. */
+  let { players, me, lowest = false }: { players: PublicPlayer[]; me: string; lowest?: boolean } = $props();
 
   const COUNT_AT = 700;
   const COUNT_MS = 900;
@@ -22,12 +23,14 @@
   });
 
   const before = (p: PublicPlayer) => p.score - p.points;
-  const passedBy = (p: PublicPlayer) => players.filter((o) => before(o) > before(p) && o.score < p.score);
+  const ahead = (a: number, b: number) => (lowest ? a < b : a > b);
+  const byScore = (a: number, b: number) => (lowest ? a - b : b - a);
+  const passedBy = (p: PublicPlayer) => players.filter((o) => ahead(before(o), before(p)) && ahead(p.score, o.score));
   const climbed = (p: PublicPlayer) => swapped && passedBy(p).length > 0;
   // The old order also settles equal scores, so nobody moves without a reason.
-  const old = $derived([...players].sort((a, b) => before(b) - before(a)));
-  const rows = $derived(swapped ? [...old].sort((a, b) => b.score - a.score) : old);
-  const rank = (p: PublicPlayer) => 1 + players.filter((o) => (swapped ? o.score > p.score : before(o) > before(p))).length;
+  const old = $derived([...players].sort((a, b) => byScore(before(a), before(b))));
+  const rows = $derived(swapped ? [...old].sort((a, b) => byScore(a.score, b.score)) : old);
+  const rank = (p: PublicPlayer) => 1 + players.filter((o) => (swapped ? ahead(o.score, p.score) : ahead(before(o), before(p)))).length;
   const color = (p: PublicPlayer) => BAUBLES[players.indexOf(p) % BAUBLES.length];
   const news = $derived.by(() => {
     const [climber] = [...old].sort((a, b) => passedBy(b).length - passedBy(a).length);
@@ -51,7 +54,7 @@
         </svg>
         <span class="sr">{rank(p)}. plass:</span>
         <span class="name">{p.name}{p.id === me ? ' (deg)' : ''}{#if climbed(p)}<b aria-hidden="true"> ▲</b>{/if}</span>
-        {#if p.points}<span class="plus">+{p.points}</span>{/if}
+        {#if p.points || lowest}<span class="plus">+{p.points}</span>{/if}
         <span class="score">{Math.round(before(p) + p.points * counted.current)}</span>
       </li>
     {/each}

@@ -1,0 +1,89 @@
+# Spørsmålene i 0–1000. Hvert spørsmål er én linje: - svar: spørsmål
+# Svaret er et helt tall fra 0 til 1000, og spørsmålet må slutte med spørsmålstegn.
+# Spørsmål med kolon, # eller anførselstegn må ha enkle anførselstegn rundt seg.
+# Kjør "npm test" for å sjekke filen.
+
+# Nordmenn i snitt (tall fra SSB og Helsedirektoratet)
+- 422: Hvor mange egg spiser en gjennomsnittlig nordmann i løpet av to år?
+- 163: Hvor mange liter vann bruker en nordmann hjemme per døgn, i snitt i 2025?
+- 115: Hvor mange minutter om dagen brukte nordmenn på sosiale medier i 2025, i snitt?
+- 321: Hvor mange minutter samlet skjermtid hadde nordmenn per dag i 2025, i snitt?
+- 86: Hvor mange liter melk og yoghurt kjøpte en gjennomsnittlig nordmann i 2023?
+- 103: Hvor mange liter brus og andre søte drikker kjøpte en gjennomsnittlig nordmann i dagligvarebutikken i 2025?
+
+# Norge
+- 169: Hvor mange representanter sitter på Stortinget?
+- 357: Hvor mange kommuner har Norge hatt siden 2024?
+- 604: Hvor mange meter over Lysefjorden ligger Preikestolen?
+- 117: Hvor mange kilometer lang er Mjøsa?
+- 736: Hvor mange kilometer lang er grensen mellom Norge og Finland?
+- 198: Hvor mange kilometer lang er grensen mellom Norge og Russland?
+
+# Verden
+- 828: Hvor mange meter høyt er Burj Khalifa i Dubai?
+- 330: Hvor mange meter høyt er Eiffeltårnet med antenner?
+- 381: Hvor mange meter høyt er Empire State Building uten antennen?
+- 979: Hvor mange meter høy er Angel Falls, verdens høyeste foss?
+- 171: Hvor mange meter over havet ligger Danmarks høyeste naturlige punkt?
+- 147: Omtrent hvor mange meter høy var Keopspyramiden da den var ny?
+- 96: Hvor mange meter høyt er tårnet til Big Ben i London?
+- 93: Hvor mange meter høy er Frihetsgudinnen, fra bakken til toppen av fakkelen?
+- 193: Hvor mange medlemsland har FN?
+- 349: Hvor mange medlemmer har den svenske Riksdagen?
+- 179: Hvor mange medlemmer har det danske Folketinget?
+- 650: Hvor mange medlemmer har Underhuset i Storbritannia?
+- 538: Hvor mange valgmenn er det til sammen i et amerikansk presidentvalg?
+- 472: Hvor mange stasjoner har T-banen i New York?
+- 272: Hvor mange stasjoner har London Underground?
+- 269: Hvor mange meter langt var Titanic?
+- 20: Hvor mange livbåter hadde Titanic om bord?
+- 853: Hvor mange passasjerer er flyet Airbus A380 maksimalt godkjent for?
+
+# Natur og vitenskap
+- 206: Hvor mange bein er det i kroppen til et voksent menneske?
+- 20: Hvor mange melketenner får et barn vanligvis?
+- 42: Hvor mange tenner har en voksen hund vanligvis?
+- 22: Omtrent hvor mange måneder går en afrikansk elefant drektig?
+- 118: Hvor mange grunnstoffer er det i periodesystemet?
+- 343: Omtrent hvor mange meter beveger lyden seg per sekund i luft på 20 grader?
+- 499: Omtrent hvor mange sekunder bruker lyset fra solen til jorden?
+- 384: Omtrent hvor mange tusen kilometer er det til månen, i snitt?
+- 150: Omtrent hvor mange millioner kilometer er det til solen, i snitt?
+- 687: Omtrent hvor mange jorddøgn varer et år på Mars?
+- 225: Omtrent hvor mange jorddøgn varer et år på Venus?
+- 88: Omtrent hvor mange jorddøgn varer et år på Merkur?
+- 212: Hvor mange grader fahrenheit koker vann ved?
+- 273: Omtrent hvor mange minusgrader celsius er det absolutte nullpunkt?
+- 660: Omtrent hvor mange grader celsius smelter aluminium ved?
+- 962: Omtrent hvor mange grader celsius smelter sølv ved?
+
+# Sport og spill
+- 732: Hvor mange centimeter bredt er et fotballmål, målt innvendig?
+- 244: Hvor mange centimeter høyt er et fotballmål, målt innvendig?
+- 305: Omtrent hvor mange centimeter over gulvet henger en basketballkurv?
+- 91: Omtrent hvor mange centimeter høyt er et tennisnett på midten?
+- 501: Hvor mange poeng begynner spillerne på i en vanlig dartkamp på TV?
+- 180: Hvor mange poeng kan du høyst få med tre piler i dart?
+- 147: Hvor mange poeng gir et klassisk maksimumsbreak i snooker?
+- 300: Hvor mange poeng gir en perfekt serie i bowling?
+- 225: Hvor mange ruter er det på et vanlig Scrabble-brett?
+- 28: Hvor mange brikker er det i et vanlig dominospill?
+- 88: Hvor mange tangenter har et vanlig piano?
+- 666: Hva blir summen av alle tallene på et ruletthjul?
+
+# Film, bøker og musikk
+- 313: Hvilket nummer står på bilskiltet til Donald Duck?
+- 742: Hvilket husnummer har familien Simpson i Evergreen Terrace?
+- 221: Hvilket husnummer i Baker Street bor Sherlock Holmes i, uten bokstaven?
+- 451: Hvilket tall står i tittelen på Ray Bradburys roman om brannmenn som brenner bøker?
+- 154: Hvor mange sonetter ble gitt ut i Shakespeares samling fra 1609?
+- 150: Hvor mange poeng gir det å fange gullsnoppen i rumpeldunk?
+- 142: Hvor mange trapper er det på Galtvort, ifølge den første Harry Potter-boken?
+- 151: Hvor mange Pokémon var det i de første spillene, medregnet Mew?
+- 355: Omtrent hvor mange sekunder varer Bohemian Rhapsody med Queen?
+- 364: Hvor mange gaver blir det til sammen i den engelske julesangen The Twelve Days of Christmas?
+
+# Regn i hodet
+- 168: Hvor mange timer er det i en uke?
+- 720: Hvor mange minutter er det i et halvt døgn?
+- 576: Hvor mange timer er det fra 1. desember begynner til julaften er over?

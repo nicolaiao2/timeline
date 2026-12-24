@@ -32,7 +32,7 @@
 
   const start = () => run(async () => {
     if (from === null || to === null || rounds === null || !seat.mayReplace()) return;
-    seat.set(await createRoom({ from, to, rounds, extra }));
+    seat.set(await createRoom({ mode: 'tidslinje', from, to, rounds, extra }));
     location.hash = '#/spill';
   });
 
@@ -65,7 +65,7 @@
 
 <div class="stack">
   <a href="#/">Til forsiden</a>
-  <h1>Ny økt</h1>
+  <h1>Ny tidslinje</h1>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
   <form class="paper" onsubmit={(e) => { e.preventDefault(); void start(); }}>

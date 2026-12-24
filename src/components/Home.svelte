@@ -56,8 +56,11 @@
 
   <section class="host">
     <h2>Er du spilleder?</h2>
-    <p>Velg periode, start økten og del koden med de andre.</p>
-    <a class="btn plain" href="#/ny">Start en ny økt</a>
+    <p>Velg et spill, start økten og del koden med de andre.</p>
+    <a class="btn plain" href="#/ny">Start Tidslinje</a>
+    <p class="muted">Plasser hendelser og musikk i riktig rekkefølge.</p>
+    <a class="btn plain" href="#/ny/tusen">Start 0–1000</a>
+    <p class="muted">Gjett tallet. Den som bommer minst, vinner.</p>
   </section>
   <Trees />
 </div>
