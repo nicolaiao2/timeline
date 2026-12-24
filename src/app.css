@@ -1,0 +1,51 @@
+:root {
+  --mat: #0c4437;
+  --mat-line: #14523f;
+  --mat-dark: #08332a;
+  --tape: #ffd21f;
+  --ink: #14211d;
+  --paper: #ffffff;
+  --soft: #dcebe4;
+  --muted: #53645e;
+  --hendelse: #c5341f;
+  --musikk: #2450c4;
+  --annet: #7b3aa6;
+  --right: #17803d;
+  --wrong: #c5341f;
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--mat); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100dvh; color: var(--paper);
+  font: 400 1.0625rem/1.4 Barlow, system-ui, sans-serif;
+  background: linear-gradient(var(--mat-line) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, var(--mat-line) 1px, var(--mat) 1px) 0 0 / 32px 32px;
+}
+main { max-width: 34rem; margin: 0 auto; padding: max(1rem, env(safe-area-inset-top)) 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.05; margin: 0; text-wrap: balance; }
+h1 { font-size: 2.5rem; }
+h2 { font-size: 1.625rem; }
+h3 { font-size: 1.3rem; }
+p { margin: 0; }
+a { color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--tape); outline-offset: 2px; }
+.paper :focus-visible { outline-color: var(--musikk); }
+
+.stack { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.paper { background: var(--paper); color: var(--ink); border-radius: 6px; padding: 1.125rem; display: grid; gap: .875rem; grid-template-columns: minmax(0, 1fr); }
+.row { display: flex; flex-wrap: wrap; gap: .625rem; align-items: end; }
+.row > * { flex: 1 1 6rem; min-width: 0; }
+.muted { color: var(--muted); }
+
+.btn { min-height: 3.125rem; padding: .5rem 1.125rem; border: 2px solid transparent; border-radius: 6px; background: var(--tape); color: var(--ink); font-weight: 600; font-size: 1.125rem; }
+.btn.plain { background: transparent; border-color: currentColor; color: inherit; }
+.btn:disabled { background: #c9d2ce; color: #48554f; border-color: transparent; cursor: default; }
+.link { min-height: 2.75rem; padding: 0 .25rem; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+
+label, .label { display: grid; gap: .3rem; font-weight: 600; font-size: 1rem; }
+input:not([type='radio'], [type='file']), textarea { width: 100%; min-height: 3rem; padding: .5rem .75rem; border: 2px solid #7b8b85; border-radius: 6px; background: var(--paper); color: var(--ink); font-weight: 400; }
+textarea { min-height: 16rem; font: 400 1rem/1.5 ui-monospace, Menlo, monospace; white-space: pre; overflow: auto; }
+
+.error { padding: .625rem .875rem; border-radius: 6px; background: #fde7e3; color: #7c1b0c; font-weight: 600; }

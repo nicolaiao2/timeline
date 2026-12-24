@@ -144,6 +144,7 @@ function finish(g: Game) {
   const most = Math.max(0, ...g.players.map((p) => p.timeline.length));
   g.winners = g.players.filter((p) => p.timeline.length === most).map((p) => p.id);
   g.phase = 'finished';
+  g.turn++;
   g.card = null;
 }
 

@@ -54,12 +54,19 @@ test.each([
   ['bad period', 'fra: snart', 1],
   ['reversed period', 'fra: 2000\ntil: 1990', 2],
   ['group that is not a list', 'hendelser: Månelandingen', 1],
+  ['title cut by a number sign', 'musikk:\n  - 1999: Sang #1 hit', 2],
   ['two years on one card', 'hendelser:\n  - 1969: A\n    1970: B', 3],
 ])('reports %s with its line', (_name, text, line) => {
   const { errors } = parseDeck(text);
   expect(errors.length).toBeGreaterThan(0);
   expect(errors[0].line).toBe(line);
   expect(errors[0].message).not.toMatch(/\b(the|not allowed|unexpected)\b/i);
+});
+
+test('allows ordinary comments', () => {
+  const { deck, errors } = parseDeck('# Topp\nmusikk:\n  - 1999: Sang # sjekk året');
+  expect(errors).toEqual([]);
+  expect(deck.cards[0].title).toBe('Sang');
 });
 
 test('survives a round trip, including awkward titles', () => {

@@ -18,7 +18,13 @@ function toYear(value: unknown): number | null {
   return /^\d{1,4}$/.test(text) && Number(text) > 0 ? Number(text) : null;
 }
 
-const isLink = (text: string) => URL.canParse(text) && /^https?:$/.test(new URL(text).protocol);
+function isLink(text: string): boolean {
+  try {
+    return /^https?:$/.test(new URL(text).protocol);
+  } catch {
+    return false;
+  }
+}
 
 /** Reads a deck written by hand. Callers must not save the deck when `errors` has entries. */
 export function parseDeck(text: string): { deck: Deck; errors: DeckError[] } {
@@ -81,7 +87,10 @@ export function parseDeck(text: string): { deck: Deck; errors: DeckError[] } {
         continue;
       }
       const year = toYear(name);
-      if (year === null) fail(keyAt, `«${name}» er ikke et årstall.`);
+      // YAML drops everything after ` #`. Ordinary comments have a space after the sign.
+      if (isScalar(value) && value.comment && !value.comment.startsWith(' ')) {
+        fail(keyAt, 'Titler med # må ha enkle anførselstegn rundt seg.');
+      } else if (year === null) fail(keyAt, `«${name}» er ikke et årstall.`);
       else if (card) fail(keyAt, 'Kortet har to årstall. Begynn hvert kort med bindestrek.');
       else if (!content) fail(keyAt, 'Kortet mangler tittel.');
       else if (content.length > 200) fail(keyAt, 'Tittelen kan ha høyst 200 tegn.');

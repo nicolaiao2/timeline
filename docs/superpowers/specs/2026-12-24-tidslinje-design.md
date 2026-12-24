@@ -56,7 +56,7 @@ annet:
 - Teksten kan lastes opp som fil eller limes inn på kortstokksiden.
 - Siden viser antall kort per kategori før lagring. Feil vises med linjenummer og forklaring, og da lagres ingenting.
 - En ny fil erstatter hele kortstokken etter bekreftelse. Filen er dermed fasiten, og samme fil kan endres og lastes opp på nytt.
-- Kortstokken kan lastes ned som YAML. Kommentarer i den opprinnelige filen følger ikke med.
+- Kortstokken kan lastes ned som YAML. Kommentarer beholdes til et enkeltkort eller perioden endres i skjemaet.
 - Et enkelt skjema kan legge til, endre og slette ett kort, for raske endringer på mobil.
 
 Fra- og til-år lagres sammen med kortstokken. Kort utenfor perioden beholdes, men merkes og blir ikke med i spillet.

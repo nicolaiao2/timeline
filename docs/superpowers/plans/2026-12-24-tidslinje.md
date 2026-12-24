@@ -31,8 +31,8 @@
 
 **Produces:** `Card {title, year, category, link?}`, `Deck {from, to: number|null, cards}`, `parseDeck(text): {deck, errors: {line, message}[]}`, `toYaml(deck): string`, `inPeriod(deck, card): boolean`
 
-- [ ] Tests: the spec example, defaults, missing title, bad year, unknown category, bad link, colon in title with line number, round trip
-- [ ] Implement, run `npm test`, commit
+- [x] Tests: the spec example, defaults, missing title, bad year, unknown category, bad link, colon in title with line number, round trip
+- [x] Implement, run `npm test`, commit
 
 ### Task 2: Rules
 
@@ -40,8 +40,8 @@
 
 **Produces:** `newGame`, `join`, `start`, `lock`, `reveal`, `next`, `skip`, `remove`, each mutating a `Game` or throwing `RuleError`; `viewFor(game, viewer, connected): View`
 
-- [ ] Tests: placement, equal years, last round and shared win, empty deck, too few cards, removed current player, no year or link in a player's view
-- [ ] Implement, run `npm test`, commit
+- [x] Tests: placement, equal years, last round and shared win, empty deck, too few cards, removed current player, no year or link in a player's view
+- [x] Implement, run `npm test`, commit
 
 ### Task 3: Server
 
@@ -49,17 +49,17 @@
 
 **Produces:** `POST /api/deck`, `GET|PUT /api/deck/:id` (YAML text, 409 on stale version), `POST /api/room`, `POST /api/room/:code/join`, `GET /api/room/:code/ws` (first message `{type:'hello', key}`)
 
-- [ ] Implement, type check, commit
+- [x] Implement, type check, commit
 
 ### Task 4: Client
 
 **Files:** `src/App.svelte`, `src/components/{Home,Deck,Room,Timeline}.svelte`, `src/lib/{api,room.svelte}.ts`, `src/app.css`
 
-- [ ] Implement, type check, build, commit
+- [x] Implement, type check, build, commit
 
 ### Task 5: Play-through and docs
 
 **Files:** `e2e/run.mjs`, `README.md`, `eksempel.yaml`
 
-- [ ] Host and two players at 390x844 through a whole game, reconnect, stale save, hidden year in raw frames, no horizontal overflow at 360 px
-- [ ] Inspect screenshots, run everything, independent review, commit
+- [x] Host and two players at 390x844 through a whole game, reconnect, stale save, hidden year in raw frames, no horizontal overflow at 360 px
+- [x] Inspect screenshots, run everything, independent review, commit

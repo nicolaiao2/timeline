@@ -58,6 +58,7 @@ test('the round is finished before players share the win', () => {
   play(1); next(g);
   expect(g.phase).toBe('finished');
   expect(g.winners).toEqual(['a', 'b']);
+  expect(g.turn).toBe(3);
 });
 
 test('without cards for a full round the longest timeline wins', () => {
